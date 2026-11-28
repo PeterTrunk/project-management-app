@@ -1,8 +1,9 @@
 namespace ProjectManager.API.DTOs.Statistics
 {
     /// <summary>
-    /// Egy feladat átfutási ideje: az első hozzá kapcsolt committól a pull request
-    /// összeolvadásáig.
+    /// Egy feladat átfutási ideje: az első hozzá kapcsolt commit <b>szerzői dátumától</b> a
+    /// pull request összeolvadásáig. A kezdőpont a verziókezelőből jön, és nem azonos a push
+    /// időpontjával - lásd <see cref="FirstCommitAt"/>.
     ///
     /// Ez a kimutatás abban különbözik a többi ötől, hogy nem a feladatkezelésből dolgozik,
     /// hanem a <b>tényleges munkavégzésből</b>: a commit időpontja a verziókezelőből jön, az
@@ -20,7 +21,21 @@ namespace ProjectManager.API.DTOs.Statistics
         public string TaskKey { get; set; } = string.Empty;
         public string Title { get; set; } = string.Empty;
 
-        /// <summary>A feladathoz kapcsolt legkorábbi commit ideje (a commit saját időbélyege).</summary>
+        /// <summary>
+        /// A feladathoz kapcsolt legkorábbi commit <b>szerzői dátuma</b>, ahogy a verziókezelő
+        /// adja (a webhook payload <c>timestamp</c>, illetve a lekérésnél a GitHub
+        /// <c>commit.author.date</c> és a GitLab <c>created_at</c> mezője).
+        ///
+        /// <b>Ez NEM a push időpontja.</b> A szerzői dátum a fejlesztő gépének órája szerint
+        /// keletkezik, a commit megírásakor - a tárházba kerülés órákkal vagy napokkal később
+        /// is megtörténhet, és ez az idő a mérésben benne van. A dátum emellett átírható (a git
+        /// engedi), rebase-t viszont túlél. A push időpontját a rendszer nem tárolja, tehát
+        /// utólag nem is rekonstruálható.
+        ///
+        /// Ha az időbélyeg hiányzik vagy értelmezhetetlen, a feldolgozás ideje kerül be - egy
+        /// ilyen sor közel nulla átfutást adna, ezért a mérőszámot középértékkel olvassuk,
+        /// nem átlaggal.
+        /// </summary>
         public DateTime FirstCommitAt { get; set; }
 
         /// <summary>A legutóbb összeolvadt pull request összeolvadásának ideje.</summary>

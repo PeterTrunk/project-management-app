@@ -51,15 +51,23 @@
             taskKey: point.taskKey,
             title: point.title,
             prNumber: point.prNumber,
-            commitCount: point.commitCount
+            commitCount: point.commitCount,
+            firstCommitAt: point.firstCommitAt
         }));
 
         chart.setOption({
             backgroundColor: 'transparent',
             title: {
-                text: 'Átfutási idő (első committól összeolvadásig)',
+                text: 'Átfutási idő',
+
+                //A pontos megnevezés nem szőrszálhasogatás: a kezdőpont a commit SZERZŐI
+                //dátuma (a verziókezelőből, a fejlesztő gépének órája szerint), nem az az
+                //időpont, amikor a commit a tárházba került. A kettő között eltelt idő a
+                //mérésben benne van.
+                subtext: 'Az első commit szerzői dátumától a pull request összeolvadásáig',
                 left: 'center',
-                textStyle: { color: c.textColor, fontSize: 14 }
+                textStyle: { color: c.textColor, fontSize: 14 },
+                subtextStyle: { color: c.mutedColor, fontSize: 11 }
             },
             tooltip: {
                 trigger: 'item',
@@ -70,9 +78,14 @@
                     const d = params.data;
                     const merged = new Date(d.value[0]).toLocaleDateString('hu-HU');
 
+                    //A kezdő időpont is kiírva: enélkül a felhasználó nem tudja, honnan
+                    //számoltunk, és a szerzői dátum akár a push előtti napokra is eshet
+                    const firstCommit = new Date(d.firstCommitAt).toLocaleDateString('hu-HU');
+
                     return `<strong>${d.taskKey}</strong> — ${d.title}<br/>`
                         + `Átfutás: ${formatCycleTime(d.value[1])}<br/>`
                         + `PR #${d.prNumber} · ${d.commitCount} commit<br/>`
+                        + `Első commit (szerzői dátum): ${firstCommit}<br/>`
                         + `Összeolvadt: ${merged}`;
                 }
             },
