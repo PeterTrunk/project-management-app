@@ -583,6 +583,14 @@ namespace ProjectManager.API.Services.Auth
             var oldDisplayName = user.DisplayName;
 
             //Egy tranzakció: félbeszakadva nem maradhat félig anonimizált fiók
+            //
+            //A művelet HATÓKÖRE a fiók saját azonosítói (e-mail, név, jelszó-hash, második
+            //faktor) és a rendszer által GENERÁLT szövegek. Amit nem fed, és amit ezért nem is
+            //szabad anonimizálásnak nevezni: a szabad szöveges tartalom (hozzászólások,
+            //feladatcímek és -leírások, csatolmányok fájlnevei) bármit tartalmazhat, amit
+            //valaki beírt, a git hivatkozásokon tárolt szerzői név és e-mail pedig külön
+            //adatkör (az integrációval, illetve a projekttel együtt szűnik meg).
+            //Ezek kérelemre, kézzel kereshetők meg - lásd OPERATIONS.md, érintetti kérések.
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
             user.Email = UserAnonymization.EmailFor(user.Id);

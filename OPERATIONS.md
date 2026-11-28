@@ -455,6 +455,45 @@ SELECT "Id", "FileName", "CreatedAt", "Confirmed", "ExpiresAt"
 FROM "PresignedUrlLogs" WHERE "CreatedById" = :uid;
 ```
 
+#### Ha a kérelmezőnek NINCS fiókja: a commit szerzői
+
+A fenti lekérdezések mind a felhasználó azonosítójára épülnek, és van egy érintetti kör, amelyre
+ez nem alkalmazható: a **commit és pull request szerzői**. Ezek az emberek jellemzően nem
+felhasználói a szolgáltatásnak - a róluk tárolt adat a csatlakoztatott tárházból érkezett (GDPR
+14. cikk, lásd az adatkezelési tájékoztató git szakaszát). Számukra az azonosítás alapja a
+**commitban szereplő e-mail cím**, mert más azonosítójuk nincs a rendszerben.
+
+```sql
+-- 1) Commit hivatkozások a szerző e-mail címe alapján, projekt-kontextussal
+SELECT p."Name" AS project, i."Provider", i."RepoFullName",
+       cl."CommitSha", cl."Message", cl."AuthorName", cl."AuthorEmail", cl."CommittedAt"
+FROM "CommitLinks" cl
+JOIN "Integrations" i ON i."Id" = cl."IntegrationId"
+JOIN "Projects" p ON p."Id" = i."ProjectId"
+WHERE lower(cl."AuthorEmail") = lower('szerzo@example.com')
+ORDER BY cl."CommittedAt";
+
+-- 2) Pull request hivatkozások. FIGYELEM: itt NINCS e-mail cím, csak a megjelenített
+-- szerzőnév (a szolgáltató ennyit küld), tehát a találat csak VALÓSZÍNŰSÍT - a kiadás előtt
+-- a kérelmezővel egyeztetni kell, melyik sor az övé.
+SELECT p."Name" AS project, i."RepoFullName", pl."PrNumber", pl."Title",
+       pl."AuthorName", pl."State", pl."CreatedAt", pl."MergedAt"
+FROM "PrLinks" pl
+JOIN "Integrations" i ON i."Id" = pl."IntegrationId"
+JOIN "Projects" p ON p."Id" = i."ProjectId"
+WHERE pl."AuthorName" = 'Szerző Neve'
+ORDER BY pl."CreatedAt";
+```
+
+Három dolgot érdemes a válaszban kimondani ennek a körnek. Az **adat forrása** a tárház, a
+repository kezelője által beállított webhookon keresztül; a **jogalap** a jogos érdek; a
+**megszűnés** pedig nem kérelemhez kötött: a hivatkozások a git integráció, illetve a projekt
+törlésével együtt megszűnnek (kaszkád). Törlési kérés esetén tehát vagy az érintett sorok
+célzott törlése a megoldás, vagy - ha a projekt már nem aktív - az integráció eltávolítása.
+
+**Amit ez a kör NEM kaphat meg:** más szerzők adatait ugyanabból a tárházból, és a commit
+üzenetének azon részeit, amelyek harmadik személyre utalnak (5.2. harmadik kizárása).
+
 **Egy figyelmeztetés a tevékenységnaplóhoz.** A `Description` nem kész szöveg, hanem sablon:
 `{actor}` és `{target}` jelölőket tartalmaz, amelyeket az alkalmazás olvasáskor cserél ki az
 **aktuális** nevekre. A kiadás előtt ezeket fel kell oldani — a kérelmezőre a saját nevét, a

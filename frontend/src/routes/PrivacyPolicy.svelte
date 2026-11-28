@@ -254,13 +254,24 @@
     </table>
 
     <p>
-        A fiók törlése esetén az adataidat <strong>véglegesen és visszafordíthatatlanul
-        anonimizáljuk</strong>: az e-mail címed, a neved, a jelszavad lenyomata és a
-        kétfaktoros hitelesítés kulcsa megsemmisül. A projektekben végzett műveleteid nyoma
-        megmarad, de azok többé nem köthetők Hozzád &mdash; a nevedet mindenhol a
-        &bdquo;Törölt felhasználó&rdquo; megjelölés váltja fel. Erre azért van szükség, mert a
-        projekt előzményei a projekt többi tagjának is a munkájához tartoznak, azokat nem
-        törölhetjük.
+        A fiók törlése esetén a fiókhoz tartozó <strong>azonosítóidat véglegesen és
+        visszafordíthatatlanul megszüntetjük</strong>: az e-mail címed, a neved, a jelszavad
+        lenyomata és a kétfaktoros hitelesítés kulcsa megsemmisül. A projektekben végzett
+        műveleteid nyoma megmarad, de a rendszer által készített szövegekben a nevedet
+        mindenhol a &bdquo;Törölt felhasználó&rdquo; megjelölés váltja fel. Erre azért van
+        szükség, mert a projekt előzményei a projekt többi tagjának is a munkájához tartoznak,
+        azokat nem törölhetjük.
+    </p>
+
+    <p>
+        <strong>Amit ez a művelet nem érhet el.</strong> A szabad szöveges tartalmak &mdash;
+        hozzászólások, feladatok címe és leírása, feltöltött fájlok neve &mdash; azt
+        tartalmazzák, amit Te vagy más beírt, és bennük személyes adat is szerepelhet; ezeket
+        a rendszer nem tudja automatikusan felismerni. Ha ilyen tartalom eltávolítását kéred,
+        a fenti kapcsolattartási címen jelezd, és a kérést egy hónapon belül teljesítjük. Ha a
+        git integráción keresztül a commitjaid szerzőjeként is szerepelsz, az az adat ettől
+        külön kezelendő (lásd a 3. pontot): a hozzá tartozó hivatkozások a git integráció,
+        illetve a projekt törlésével szűnnek meg.
     </p>
 
     <p>
