@@ -10,7 +10,11 @@ namespace ProjectManager.IntegrationTests.Storage;
 /// Az alairt feltoltesi engedely KIKENYSZERITESE a tarolo viselkedesen nyugszik, nem a mi
 /// kodunkon: a POST policy feltetellistajat a tarolo ellenorzi. Egy tarolocsere vagy
 /// verziovaltas ezt NEMAN elronthatja - ezert meri ez a teszt valodi konteneren, hogy
-/// az eltero tipusu es az eltero meretu feltoltes tenylegesen elbukik.
+/// az eltero DEKLARALT tipusu es az eltero meretu feltoltes tenylegesen elbukik.
+///
+/// Amit a policy NEM ad: a tartalom igazolasat. A Content-Type a kliens ALLITASA, es a tarolo
+/// nem nyitja ki a fajlt - lasd a DeklaralttolElteroTartalom_AtMegy tesztet, amely ezt a
+/// korlatot szandekosan rogziti.
 ///
 /// Sajat kontenert indit (nem a Postgres fixture-t hasznalja), mert adatbazis nem kell hozza.
 /// </summary>
@@ -97,9 +101,11 @@ public class PresignedUploadPolicyTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ElteroTipus_ATaroloElutasitja()
+    public async Task ElteroDeklaraltTipus_ATaroloElutasitja()
     {
-        //Ez a lenyegi allitas: a bejelentett kep helyett futtathato allomanyt kuldunk.
+        //Ez a lenyegi allitas: a kliens a MEGADOTT tipustol elteroen DEKLARALJA a feltoltest.
+        //A tartalom mindket esetben ugyanaz - itt nem a fajl belsejet, hanem az allitast koti
+        //a policy: a kiadott engedely utan a tipus nem valtoztathato meg.
         var status = await UploadAsync("attachments/p/baditype.png", "image/png", "application/x-msdownload", 64, 64);
 
         Assert.Equal(403, status);
@@ -120,6 +126,37 @@ public class PresignedUploadPolicyTests : IAsyncLifetime
         var status = await UploadAsync("attachments/p/toosmall.png", "image/png", "image/png", 5000, 64);
 
         Assert.Equal(400, status);
+    }
+
+    /// <summary>
+    /// A korlat rogzitese: a tarolo a TARTALMAT nem vizsgalja.
+    ///
+    /// A feltoltott bajtok itt egy HTML toredek, a deklaralt tipus megis image/png - es a
+    /// feltoltes sikeres. Ez nem hiba, hanem a megoldas hatara: a backend a fajlt sosem latja
+    /// (ez a presigned feltoltes lenyege), a Content-Type pedig a kliens allitasa, nem bizonyitek.
+    ///
+    /// Azert van rola teszt, mert enelkul a "tipuskotes" konnyen tobbnek latszik, mint ami: a
+    /// policy az ALLITAST koti, nem a tartalmat. A kovetkezmenyt a kiszolgalas oldala zarja le
+    /// (attachment letoltes + nosniff + whitelist SVG es HTML nelkul).
+    /// </summary>
+    [Fact]
+    public async Task DeklaralttolElteroTartalom_AtMegy()
+    {
+        var html = System.Text.Encoding.UTF8.GetBytes("<html><script>alert(1)</script></html>");
+
+        var upload = await _sut.GeneratePresignedUploadAsync(
+            "attachments/p/notreally.png", "image/png", html.Length);
+
+        using var form = new MultipartFormDataContent();
+        foreach (var field in upload.Fields)
+            form.Add(new StringContent(field.Value), field.Key);
+
+        form.Add(new StringContent("image/png"), "Content-Type");
+        form.Add(new ByteArrayContent(html), "file", "f.png");
+
+        var response = await _http.PostAsync(upload.Url, form);
+
+        Assert.InRange((int)response.StatusCode, 200, 299);
     }
 
     [Fact]
