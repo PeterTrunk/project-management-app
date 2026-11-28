@@ -3539,6 +3539,14 @@ Megoldás: a parse saját `try`-ba került (`JsonException` -> 400), `[RequestSi
 a végpontra, és `webhook:{webhookToken}` kulcsú rate limit (60/perc) **az integráció-lekérdezés előtt**,
 429 + `Retry-After` válasszal.
 
+> **Utólagos pontosítás (2026-11-28).** A méretkorlát **5 MB**-ra emelve. Az 1 MB kevés volt:
+> a GitHub legfeljebb 2048 commitot küld egy push payloadban, commitonként 400-700 bájttal,
+> tehát a valós csúcs 1-3 MB - a korlát így olyan pushokat zárt ki, amelyeket a szolgáltató
+> kézbesített. A méret túllépése ráadásul az **egész** pusht elveszi, nyilvántartási sor nélkül,
+> mert a payload nem is kerül értelmezésre. A korlát megtartása viszont indokolt: a törzs a
+> hitelesítés ELŐTT olvasódik be, és a rate limit a kérésben kapott tokenre kulcsol (más
+> tokennel új vödör), tehát ez az egyetlen határ az azonosítás előtti memóriafoglalásra.
+
 **Regex felhasználói adatból**
 Probléma: a task-kulcs mintába a `ProjKey` escape nélkül interpolálódott. Jelenleg nem
 kihasználható, mert a validátor `^[A-Z0-9]+$`-ra korlátozza - de a konstrukció törékeny,
