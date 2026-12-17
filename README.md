@@ -352,7 +352,7 @@ Az alkalmazás éles környezetben Hetzner VPS-en fut, Dokploy (self-hosted PaaS
 | PaaS / Orchestration | Dokploy (Docker Swarm + Traefik) |
 | SSL tanúsítvány | Let's Encrypt (Dokploy/Traefik automatikus) |
 | Reverse Proxy | Traefik (Dokploy beépített) |
-| Backend példányszám | 2 replika (`API_REPLICAS`), SignalR affinity sütivel |
+| Backend példányszám | 2 replika (`API_REPLICAS`), Redis backplane-nel |
 
 **Domain struktúra:**
 - `app.trunkpeter.com`: Frontend (Svelte SPA, Nginx)
@@ -386,7 +386,7 @@ Indulás előtt érdemes végigmenni az [`OPERATIONS.md`](./OPERATIONS.md) 5. fe
 
 A Cloudflare proxy ~100 másodperc inaktivitás után bontja a WebSocket kapcsolatokat. Ennek elkerülésére a frontend SignalR kliens rendszeres keepalive ping-et küld (`VITE_SIGNALR_KEEPALIVE_SECONDS`, alapértelmezetten 15mp), ami környezeti változóból ki-/bekapcsolható.
 
-A két backend replika miatt a Traefik **affinity sütit** ad a WebSocket kapcsolatokhoz, az események pedig Redis backplane-en jutnak át a példányok között.
+A két backend replika között az események Redis backplane-en jutnak át. Affinity süti nem kell: a kliens negotiate nélkül, csak WebSockettel kapcsolódik, így a kapcsolat egyetlen kérésből épül fel, és nincs második kérés, amelynek ugyanarra a példányra kellene érkeznie.
 
 ### Biztonsági fejlécek
 
