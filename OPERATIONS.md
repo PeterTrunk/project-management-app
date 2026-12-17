@@ -815,15 +815,19 @@ fenntartással olvasandó.
 
 ### A healthcheckek memóriaköltsége - amit a mérés tanított
 
-A Dokploy 0.27.1-ben a saját healthcheckje **megduplázta** a konténer memóriahasználatát: a
-megvalósítás 10 másodpercenként új `curl` folyamatot indított, és minden futásnál adatbázist
-kérdezett (Dokploy issue #3755). A karbantartó javaslata két pontból áll: 30-60 másodperces
-intervallum, és olyan végpont, amely nem nyúl adatbázishoz.
+A Dokploy 0.27.1-ben jelentős memórianövekedést jelentettek, amit a karbantartó a saját
+healthcheckjük bevezetéséhez kötött: a megvalósítás 10 másodpercenként új `curl` folyamatot
+indított, és minden futásnál adatbázist kérdezett (Dokploy issue #3755). A hibajegyben két
+enyhítést javasoltak: 30-60 másodperces intervallumot, és olyan végpontot, amely nem nyúl
+adatbázishoz.
 
 Ezt a tanulságot a `pm-api` healthcheckje átveszi: a `/health` eleve nem kérdez adatbázist, az
-intervallum pedig **30 másodperc**. Funkcionális ára nincs, mert a kiszolgálást nem ez
-kapuzza, hanem a Traefik oldali health check - az a Traefik saját folyamatából kér, tehát
-folyamatot nem indít, és 10 másodpercen maradhat.
+intervallum pedig **30 másodperc**. Ez az ellenőrzés a forgalmat is kapuzza, mert a Traefik
+Docker-szolgáltatója az induló (`starting`) és a nem egészséges (`unhealthy`) konténert
+kiszűri. Az indulást a 30 másodperc mégsem lassítja: a `start_period` alatt a próbák a
+`start_interval` szerint (alapértelmezés 5 másodperc) futnak. Futás közben a gyors észlelést a
+Traefik saját, 10 másodperces health checkje adja - az a Traefik folyamatából kér, tehát a
+konténerben folyamatot nem indít.
 
 ---
 

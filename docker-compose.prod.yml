@@ -154,18 +154,24 @@ services:
     # TOTP titkositas, dokumentumverzio seed) az app.Run() ELOTT fut, tehat a port
     # addig nem is figyel. Enelkul a kontener elobb lenne "unhealthy", mint kesz.
     #
-    # Az interval SZANDEKOSAN 30s, nem 10s. A Docker-szintu healthcheck minden
-    # futasnal UJ curl folyamatot inditt a kontenerben, es ennek merheto koltsege van:
-    # a Dokploy sajat healthcheckje (10 masodperces curl + DB-kerdes) a 0.27.1-ben
-    # megduplazta a kontener memoriahasznalatat, es a karbantarto javaslata is a
-    # 30-60 masodperces intervallum, illetve egy DB-t nem kerdezo vegpont lett
-    # (Dokploy issue #3755). A masodik javaslat nalunk eleve teljesul: a /health
-    # nem nyul adatbazishoz.
+    # Ez az ellenorzes a forgalmat IS kapuzza, nem csak a telepito feluleten jelez:
+    # a Traefik Docker-szolgaltatoja a "starting" es az "unhealthy" allapotu kontenert
+    # kiszuri, es nem vesz fel hozza szervert (allowEmptyServices=false, ez az
+    # alapertelmezes). Egy uj peldany tehat csak az elso sikeres proba utan kap kerest,
+    # egy "unhealthy"-ra valto pedig kiesik a rotaciobol.
     #
-    # Ennek azert nincs funkcionalis ara, mert a kiszolgalast NEM ez kapuzza, hanem a
-    # Traefik oldali health check - az pedig a Traefik sajat folyamatabol ker, tehat
-    # folyamatot nem inditt, es maradhat 10 masodpercen. Ugyanaz a mechanizmus, ket
-    # megvalositas, ket koltseg.
+    # Az interval SZANDEKOSAN 30s, nem 10s. A Docker-szintu healthcheck minden
+    # futasnal UJ curl folyamatot indit a kontenerben, es ennek merheto koltsege van:
+    # a Dokploy 0.27.1-ben jelentos memorianovekedest jelentettek, amit a karbantarto
+    # a sajat, 10 masodperces (curl + DB-kerdes) healthcheckjuk bevezetesehez kotott
+    # (Dokploy issue #3755). A hibajegyben a 30-60 masodperces intervallumot, illetve
+    # egy DB-t nem kerdezo vegpontot javasoltak; a masodik nalunk eleve teljesul.
+    #
+    # Az indulast a 30s nem lassitja: a start_period alatt a probak a start_interval
+    # szerint futnak (alapertelmezes 5s), nem az interval szerint. Futas kozben viszont
+    # 3 x 30s hiba kellene a kieseshez - a gyors eszlelest ezert a Traefik sajat,
+    # 10 masodperces health checkje adja (lent, a cimkek kozott). Az a Traefik
+    # folyamatabol ker, tehat a kontenerben folyamatot nem indit.
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:5178/health"]
       interval: 30s
@@ -231,12 +237,12 @@ services:
       - "traefik.http.routers.api.entrypoints=websecure"
       - "traefik.http.routers.api.tls=true"
       - "traefik.http.services.api.loadbalancer.server.port=5178"
-      # Keszenlet-jelzes a terheleselosztonak. Enelkul a Traefik akkor veszi fel a
-      # kontenert szerverkent, amikor az FUT - nem amikor a port valaszol. Mivel az
-      # indulasi munka (migracio + harom seed/backfill) az app.Run() elott fut, egy
-      # gordulo ujrainditas alatt a kor-korbejaras olyan peldanyhoz is kuldene kerest,
-      # ahol meg senki nem hallgat: azok 502/503-cal elesnek. Retry middleware nincs
-      # beallitva, tehat nincs, ami ezt elfedje.
+      # Aktiv health check a terheleselosztoban. Indulaskor a kapuzast mar a fenti
+      # Docker-szintu healthcheck elvegzi (a "starting" kontenert a Traefik kiszuri),
+      # ez a FUTAS KOZBENI gyors eszleleshez kell: egy nem valaszolo peldanyt kb.
+      # 10 masodpercen belul kivesz a rotaciobol, mig a Docker 3 x 30s hibat varna.
+      # Retry middleware nincs beallitva, tehat ami addig a hibas peldanyhoz megy,
+      # 502/503-at kap.
       #
       # Ezt a Traefik kivulrol vegzi, tehat NEM igenyel eszkozt a kontenerben -
       # a Dockerfile-ban telepitett curl a Docker-szintu healthcheckhez kell.
@@ -293,7 +299,11 @@ services:
       - "traefik.http.middlewares.frontend-security.headers.contentTypeNosniff=true"
       - "traefik.http.middlewares.frontend-security.headers.customResponseHeaders.Cross-Origin-Resource-Policy=same-origin"
       - "traefik.http.routers.frontend.middlewares=frontend-security"
-      - "traefik.http.middlewares.frontend-security.headers.contentSecurityPolicy=default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.trunkpeter.com wss://api.trunkpeter.com https://files.trunkpeter.com; font-src 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'"
+      # A connect-src cimei ugyanabbol a DOMAIN es S3_DOMAIN valtozobol jonnek, mint az
+      # api es a storage router Host() szabalya: amerre a Traefik a kerest iranyitja,
+      # pontosan oda engedi a CSP a bongeszot. Domainvaltaskor igy nincs kezzel
+      # atirando sor, es a ketto nem tud elcsuszni egymastol.
+      - "traefik.http.middlewares.frontend-security.headers.contentSecurityPolicy=default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://${DOMAIN} wss://${DOMAIN} https://${S3_DOMAIN}; font-src 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'"
 
 networks:
   dokploy-network:
