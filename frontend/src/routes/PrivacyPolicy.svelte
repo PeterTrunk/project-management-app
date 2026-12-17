@@ -82,9 +82,10 @@
             <tr>
                 <td>Git integráció</td>
                 <td>
-                    A csatlakoztatott repository neve, a titkosítva tárolt webhook titok,
-                    valamint a beérkező commitok és pull requestek szerzőjének neve és
-                    e-mail címe
+                    A csatlakoztatott repository neve, a titkosítva tárolt webhook titok és
+                    &mdash; ha a kimaradt commitok utólagos pótlásához megadták &mdash; a
+                    szintén titkosítva tárolt hozzáférési token, valamint a beérkező commitok
+                    és pull requestek szerzőjének neve és e-mail címe
                 </td>
                 <td>A commitok és pull requestek feladatokhoz rendelése</td>
                 <td>Jogos érdek &mdash; 6. cikk (1) f)</td>
@@ -253,13 +254,24 @@
     </table>
 
     <p>
-        A fiók törlése esetén az adataidat <strong>véglegesen és visszafordíthatatlanul
-        anonimizáljuk</strong>: az e-mail címed, a neved, a jelszavad lenyomata és a
-        kétfaktoros hitelesítés kulcsa megsemmisül. A projektekben végzett műveleteid nyoma
-        megmarad, de azok többé nem köthetők Hozzád &mdash; a nevedet mindenhol a
-        &bdquo;Törölt felhasználó&rdquo; megjelölés váltja fel. Erre azért van szükség, mert a
-        projekt előzményei a projekt többi tagjának is a munkájához tartoznak, azokat nem
-        törölhetjük.
+        A fiók törlése esetén a fiókhoz tartozó <strong>azonosítóidat véglegesen és
+        visszafordíthatatlanul megszüntetjük</strong>: az e-mail címed, a neved, a jelszavad
+        lenyomata és a kétfaktoros hitelesítés kulcsa megsemmisül. A projektekben végzett
+        műveleteid nyoma megmarad, de a rendszer által készített szövegekben a nevedet
+        mindenhol a &bdquo;Törölt felhasználó&rdquo; megjelölés váltja fel. Erre azért van
+        szükség, mert a projekt előzményei a projekt többi tagjának is a munkájához tartoznak,
+        azokat nem törölhetjük.
+    </p>
+
+    <p>
+        <strong>Amit ez a művelet nem érhet el.</strong> A szabad szöveges tartalmak &mdash;
+        hozzászólások, feladatok címe és leírása, feltöltött fájlok neve &mdash; azt
+        tartalmazzák, amit Te vagy más beírt, és bennük személyes adat is szerepelhet; ezeket
+        a rendszer nem tudja automatikusan felismerni. Ha ilyen tartalom eltávolítását kéred,
+        a fenti kapcsolattartási címen jelezd, és a kérést egy hónapon belül teljesítjük. Ha a
+        git integráción keresztül a commitjaid szerzőjeként is szerepelsz, az az adat ettől
+        külön kezelendő (lásd a 3. pontot): a hozzá tartozó hivatkozások a git integráció,
+        illetve a projekt törlésével szűnnek meg.
     </p>
 
     <p>
@@ -299,8 +311,9 @@
     <ul>
         <li>a jelszavak egyirányú, sózott lenyomatként tárolódnak (bcrypt);</li>
         <li>
-            a kétfaktoros hitelesítés kulcsai és a git integrációk webhook titkai
-            hitelesített titkosítással (AES-GCM) titkosítva kerülnek az adatbázisba;
+            a kétfaktoros hitelesítés kulcsai, a git integrációk webhook titkai és
+            hozzáférési tokenjei hitelesített titkosítással (AES-GCM) titkosítva kerülnek
+            az adatbázisba;
         </li>
         <li>választható kétfaktoros hitelesítés;</li>
         <li>

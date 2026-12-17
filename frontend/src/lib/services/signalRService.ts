@@ -123,7 +123,8 @@ class SignalRService {
                 //1. A negotiate elhagyásával egyetlen kérés épül fel, nem kettő. 
                 //   A negotiate válaszában kapott connectionToken annak a példánynak a memóriájában él,
                 //   amelyik kiadta - a rá következő WebSocket-upgrade-nek tehát UGYANODA kell érkeznie.
-                //   Ezt eddig a Traefik affinity-cookie-ja biztosította; így erre nincs is szükség.
+                //   Ezt korábban a Traefik affinity-cookie-ja biztosította; így erre nincs szükség,
+                //   ezért a cookie a prod compose-ból ki is került.
                 //
                 //2. A megkötés nélkül a SignalR WebSocket-hiba esetén Server-Sent Eventsre,
                 //   majd long pollingra esik vissza. Azok viszont HTTP kérések SOROZATÁBÓL
@@ -145,7 +146,8 @@ class SignalRService {
                 //
                 //Ha ez egyszer zavaróvá válik, a visszaesés visszavehető tartalékként: 
                 //elsőre skipNegotiation, és a start() hibájára újraépítés negotiate-tel. 
-                //Akkor a cookie-nak session cookie-nak kell lennie (maxage nélkül).
+                //Akkor az affinity-cookie-t vissza kell tenni a prod compose-ba, session
+                //cookie-ként (maxage nélkül).
                 skipNegotiation: true,
                 transport: signalR.HttpTransportType.WebSockets,
 

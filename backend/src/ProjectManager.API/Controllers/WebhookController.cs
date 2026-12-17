@@ -13,9 +13,23 @@ namespace ProjectManager.API.Controllers
     [Route("api/git/webhook")]
     public class WebhookController : ControllerBase
     {
-        //A payload teljes egészében memóriába kerül, majd az EnableBuffering miatt
-        //még egyszer pufferelődik, ezért korlát nélkül ez memórianyomás mindkét replikán
-        private const int MaxPayloadBytes = 1_000_000;
+        //A payload teljes egészében memóriába kerül (a string UTF-16, tehát a bájtméret
+        //kétszerese), majd az EnableBuffering miatt még egyszer pufferelődik - korlát nélkül
+        //ez memórianyomás mindkét replikán.
+        //
+        //A korlát a HITELESÍTÉS ELŐTT érvényesül: a sorrend kérésszám-korlát → törzs
+        //beolvasása → az integráció megkeresése. A kérésszám-korlát emellett a kérésben
+        //kapott webhook tokenre kulcsol, tehát más tokennel külön vödröt kap a hívó - vagyis
+        //ez a méretkorlát az egyetlen határ az azonosítás előtti memóriafoglalásra.
+        //
+        //Az 5 MB a legnagyobb realisztikus push payloadhoz van szabva: a GitHub legfeljebb
+        //2048 commitot küld, commitonként 400-700 bájttal, tehát a valós csúcs 1-3 MB.
+        //
+        //Maradékkockázat: a GitHub 25 MB-ig kézbesít, tehát 5 MB felett a push NEM
+        //feldolgozható, és nyilvántartási sor sem keletkezik róla (a payload nem is kerül
+        //értelmezésre). Ha a szolgáltatói 25 MB-ot teljes egészében el kell fogadni, ez az
+        //érték emelhető - de akkor a magasabb memóriaigényt is vállalni kell.
+        private const int MaxPayloadBytes = 5_000_000;
 
         private readonly IGitWebhookService _gitWebhookService;
         private readonly IIntegrationService _integrationService;

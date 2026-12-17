@@ -24,6 +24,7 @@ using ProjectManager.API.Services.CurrentUserService;
 using ProjectManager.API.Services.EmailService;
 using ProjectManager.API.Services.EncryptionService;
 using ProjectManager.API.Services.FileStorageService;
+using ProjectManager.API.Services.GitBackfillService;
 using ProjectManager.API.Services.GitService;
 using ProjectManager.API.Services.GitWebhookService;
 using ProjectManager.API.Services.GitWebhookService.Payloads;
@@ -334,6 +335,18 @@ namespace ProjectManager.API.Extensions
             services.AddSingleton<IGitPayloadParser, GitHubPayloadParser>();
             services.AddSingleton<IGitPayloadParser, GitLabPayloadParser>();
 
+            //A commit lekérők a parserek párjai a KIMENŐ irányban: ugyanaz a választás a
+            //Provider alapján. Named HttpClient, hogy a factory kezelje a kapcsolatokat,
+            //és hogy az időtúllépés egy helyen legyen kimondva.
+            services.AddHttpClient(GitApiHttpClient.Name, client =>
+            {
+                client.Timeout = GitApiHttpClient.Timeout;
+                client.DefaultRequestHeaders.UserAgent.ParseAdd(GitApiHttpClient.UserAgent);
+            });
+
+            services.AddSingleton<IGitCommitFetcher, GitHubCommitFetcher>();
+            services.AddSingleton<IGitCommitFetcher, GitLabCommitFetcher>();
+
             //Scoped service-ek
             services.AddScoped<IAuthService, AuthService>();
             //Az IRateLimitService NEM itt regisztrálódik: a megvalósítás a példányszámtól
@@ -351,6 +364,14 @@ namespace ProjectManager.API.Extensions
             services.AddScoped<IIntegrationService, IntegrationService>();
             services.AddScoped<IGitWebhookService, GitWebhookService>();
             services.AddScoped<IGitService, GitService>();
+
+            //A pótlás a lekérőket, a webhook feldolgozót és a titkosítást is használja,
+            //ezért scoped: adatbázis-kontextussal dolgozik.
+            services.AddScoped<IGitBackfillService, GitBackfillService>();
+
+            //A várólista singleton: a webhook kérése beteszi, a háttérfutás kiveszi.
+            //Folyamaton belüli - a sor védelme az adatbázisbeli foglalás, nem a várólista.
+            services.AddSingleton<IBackfillQueue, BackfillQueue>();
             services.AddScoped<IStatisticsService, StatisticsService>();
             services.AddScoped<ICounterService, CounterService>();
             services.AddScoped<ICurrentUserService, CurrentUserService>();
@@ -361,6 +382,9 @@ namespace ProjectManager.API.Extensions
 
             //TokenCleanupJob - lejárt hitelesítési tokenek és elévült feltöltés-naplósorok
             services.AddHostedService<TokenCleanupJob>();
+
+            //Nem időzített: az esemény maga a hiány észlelése
+            services.AddHostedService<BackfillWorker>();
 
             //FluentValidation Validators
             services.AddValidatorsFromAssemblyContaining<Program>();

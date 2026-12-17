@@ -21,7 +21,8 @@ WORKDIR /app
 #
 # FIGYELEM: a Traefik oldali health check NEM ezt hasznalja - azt a Traefik vegzi
 # kivulrol, kontener-eszkoz nelkul. A curl a Docker-szintu healthcheckhez kell,
-# ami a telepito feluleten (Dokploy) jelzi a kontener allapotat.
+# ami a telepito feluleten (Dokploy) jelzi a kontener allapotat, es amit a Traefik
+# is figyelembe vesz: az indulo vagy "unhealthy" kontener nem kap forgalmat.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
