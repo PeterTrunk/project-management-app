@@ -128,6 +128,18 @@ A mérés alatt a laptopon más ne fusson.
   kumulatív folyamatábra) kevés történeti adaton futnak. Hónapnyi előzményt az API-n keresztül
   nem lehet visszadátumozni; ez a mérés korlátja.
 
+## Egypéldányos összehasonlítás
+
+Ugyanaz a mérés egyetlen API-példánnyal: azt mutatja meg, hogy a második példány a 2 magon
+teljesítményt ad-e, vagy csak rendelkezésre állást. Az a) lépésben a második fájl is kell:
+
+```powershell
+docker compose -f loadtest/docker-compose.loadtest.yml -f loadtest/docker-compose.loadtest.single.yml up -d --build
+```
+
+A többi lépés ugyanaz. Egy példánynál a bejelentkezési korlát számlálója a folyamat
+memóriájában van, ezért a d) lépés nem nullázza; ha kell, az API újraindítása igen.
+
 ## Kiértékelés
 
 Lépcsőnként (a `load.csv` időbélyegei szerint) érdemes összevetni:

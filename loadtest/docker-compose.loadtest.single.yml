@@ -1,0 +1,15 @@
+# Egypeldanyos valtozat: a docker-compose.loadtest.yml folott, kiegeszitokent.
+#
+#   docker compose -f loadtest/docker-compose.loadtest.yml -f loadtest/docker-compose.loadtest.single.yml up -d --build
+#
+# A peldanyszam es az API_REPLICAS EGYUTT valtozik: a --scale pm-api=1 csak a kontenerek
+# szamat irna at, az alkalmazas tovabbra is 2 peldanyt feltetelezne (40-es kapcsolatkeszlet).
+# 1 peldanynal a kapcsolatkeszlet 80, a kerelemkorlat szamlaloja pedig a folyamat
+# memoriajaban van: a Redis FLUSHALL nem nullazza, csak az API ujrainditasa.
+
+services:
+  pm-api:
+    deploy:
+      replicas: 1
+    environment:
+      API_REPLICAS: "1"
