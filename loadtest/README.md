@@ -43,8 +43,19 @@ Utána PowerShellben `wsl --shutdown`, majd a Docker Desktop újraindítása. El
 
 ## 2. Az asztali gép előkészítése (egyszer)
 
-A k6 telepítése. A 30 napos szabály itt is érvényes: a k6 GitHub-kiadásai közül olyat válassz,
-amely legalább 30 napja jelent meg (https://github.com/grafana/k6/releases).
+A k6 telepítése rögzített verzióval. A 30 napos szabály itt is érvényes: a v1.8.3
+2026-11-13-án jelent meg (https://github.com/grafana/k6/releases/tag/v1.8.3).
+
+```powershell
+winget install --id GrafanaLabs.k6 --version 1.8.3 --exact
+k6 version          # új terminálban: k6 v1.8.3
+```
+
+A repó gyökerében az eredmények mappája (a k6 nem hozza létre):
+
+```powershell
+New-Item -ItemType Directory -Force loadtest\results | Out-Null
+```
 
 ## 3. Kalibráció (egyszer, mindkét gépen)
 
