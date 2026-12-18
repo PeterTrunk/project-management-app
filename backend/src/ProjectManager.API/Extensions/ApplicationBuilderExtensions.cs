@@ -12,7 +12,14 @@ namespace ProjectManager.API.Extensions
     {
         public static WebApplication UseProjectManagerMiddleware(this WebApplication app)
         {
-            //Legelső dolog, hogy a nem várt hibákat már most ezzel kezelje!
+            //A valódi kliens IP visszaállítása MINDEN más előtt: a kérésszám-korlátozás és a
+            //napló is a Connection.RemoteIpAddress-t olvassa. A sorrend kötött - lásd ClientIpResolution.
+            var forwardedHeaders = new ForwardedHeadersOptions();
+            ClientIpResolution.ConfigureForwardedHeaders(forwardedHeaders);
+            app.UseForwardedHeaders(forwardedHeaders);
+            app.UseMiddleware<CloudflareClientIpMiddleware>();
+
+            //A nem várt hibákat már most ezzel kezelje!
             app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 
             if (app.Environment.IsDevelopment())

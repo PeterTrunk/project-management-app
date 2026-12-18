@@ -104,10 +104,10 @@ A mérés alatt a laptopon más ne fusson.
 
 ## Amit érdemes tudni
 
-- **A bejelentkezés korlátja.** A backend a bejelentkezést IP-nként 15 percenként 50-re korlátozza,
-  és a proxy mögött minden kérés **a proxy címéről** érkezik (ugyanígy élesben is). A seed 8, a
-  terheléses szkript 40 bejelentkezést használ, ezért a d) lépés üríti a számlálókat. Két mérés
-  között ezt meg kell ismételni.
+- **A bejelentkezés korlátja.** A backend a bejelentkezést IP-nként 15 percenként 50-re korlátozza.
+  A k6 minden kérése az **asztali gép címéről** érkezik (a backend a Traefik által továbbított
+  klienscímet látja, lásd OPERATIONS.md 9.). A seed 8, a terheléses szkript 40 bejelentkezést
+  használ, ezért a d) lépés üríti a számlálókat. Két mérés között ezt meg kell ismételni.
 - **A 409 nem hiba.** Ha két virtuális felhasználó ugyanazt a feladatot mozgatja, a második
   ütközést kap. Ez a konkurencia-védelem helyes működése; a `move_conflicts` számláló mutatja.
 - **A bejelentkezés CPU-igényes.** Egy BCrypt-ellenőrzés (12-es költség) egy asztali magon kb.

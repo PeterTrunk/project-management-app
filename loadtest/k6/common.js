@@ -34,8 +34,8 @@ export function params(token, name) {
 }
 
 // FIGYELEM: a bejelentkezest a backend IP-nkent 15 percenkent 50-re korlatozza, es a
-// proxy mogott minden keres a proxy cimerol erkezik. Egy teljes futas (seed + load)
-// ezert a Redis uritese utan induljon - lasd README.
+// k6 minden kerese ugyanarrol a geprol jon. Egy teljes futas (seed + load) ezert a
+// Redis uritese utan induljon - lasd README.
 export function login(i) {
     const res = http.post(
         `${BASE}/api/auth/login`,
