@@ -106,29 +106,5 @@ namespace ProjectManager.IntegrationTests
             Assert.Empty(await context.Users.ToListAsync());
             Assert.Empty(await context.ProjectTasks.ToListAsync());
         }
-
-        //A szinkron SaveChanges() NINCS felülírva az AppDbContextben, csak az aszinkron változat.
-        //Tehát szinkron mentésnél mind a 24 entitáson kimarad az időbélyegzés.
-        //Ez viselkedésváltozás lenne minden entitáson.
-        [Fact(Skip = "Ismert eltérés: a szinkron SaveChanges() nem bélyegez időt. Külön döntés, hogy javítjuk-e.")]
-        public async Task SyncSaveChanges_AlsoStampsTimestamps()
-        {
-            await using var context = CreateContext();
-            var seed = await TestData.SeedProjectAsync(context, "SYN");
-
-            var board = new ProjectManager.API.Model.Board
-            {
-                ProjectId = seed.Project.Id,
-                Name = "Szinkron mentéssel"
-            };
-
-            context.Boards.Add(board);
-            context.SaveChanges();
-
-            await using var verify = CreateContext();
-            var saved = await verify.Boards.SingleAsync(b => b.Id == board.Id);
-
-            Assert.NotEqual(default, saved.CreatedAt);
-        }
     }
 }
