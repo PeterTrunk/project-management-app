@@ -140,8 +140,16 @@ teljesítményt ad-e, vagy csak rendelkezésre állást. Az a) lépésben a más
 docker compose -f loadtest/docker-compose.loadtest.yml -f loadtest/docker-compose.loadtest.single.yml up -d --build
 ```
 
-A többi lépés ugyanaz. Egy példánynál a bejelentkezési korlát számlálója a folyamat
-memóriájában van, ezért a d) lépés nem nullázza; ha kell, az API újraindítása igen.
+A többi lépés ugyanaz, a d) kivételével. Egy példánynál a Redis el sem indul: a kérésszám-korlát
+a folyamat memóriájában számol, és a SignalR sem használ backplane-t. A bejelentkezési korlát
+számlálóját ezért az API újraindítása nullázza, nem a `FLUSHALL`.
+
+Egy mérés után a takarítás mindkét változatnál ugyanaz, és a másik változat konténereit is
+eltávolítja:
+
+```powershell
+docker compose -f loadtest/docker-compose.loadtest.yml down -v --remove-orphans
+```
 
 ## Kiértékelés
 

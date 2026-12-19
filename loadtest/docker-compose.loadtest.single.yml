@@ -4,13 +4,22 @@
 #
 # A peldanyszam es az API_REPLICAS EGYUTT valtozik: a --scale pm-api=1 csak a kontenerek
 # szamat irna at, az alkalmazas tovabbra is 2 peldanyt feltetelezne (40-es kapcsolatkeszlet).
-# 1 peldanynal a kapcsolatkeszlet 80, a kerelemkorlat szamlaloja pedig a folyamat
-# memoriajaban van: a Redis FLUSHALL nem nullazza, csak az API ujrainditasa. 
-# A SignalR sem hasznal Redis backplane-t; a Redis kontener fut, de az API nem csatlakozik hozza.
+# 1 peldanynal a kapcsolatkeszlet 80, a kerelemkorlat a folyamat memoriajaban szamol, es a
+# SignalR sem hasznal Redis backplane-t. A Redis ezert el sem indul: a profil kikapcsolja,
+# es a pm-api fuggosegei kozul is kikerul.
 
 services:
+  redis:
+    profiles: ["ket-peldany"]
+
   pm-api:
     deploy:
       replicas: 1
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
     environment:
       API_REPLICAS: "1"
+      REDIS_CONNECTION: ""
