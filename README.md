@@ -352,7 +352,7 @@ Az alkalmazás éles környezetben Hetzner VPS-en fut, Dokploy (self-hosted PaaS
 | PaaS / Orchestration | Dokploy (Docker Swarm + Traefik) |
 | SSL tanúsítvány | Let's Encrypt (Dokploy/Traefik automatikus) |
 | Reverse Proxy | Traefik (Dokploy beépített) |
-| Backend példányszám | 2 replika (`API_REPLICAS`), Redis backplane-nel |
+| Backend példányszám | 2 replika (`API_REPLICAS`), Redis backplane-nel. Egy példányhoz elég az `API_REPLICAS=1`, ilyenkor az alkalmazás nem használja a Redist |
 
 **Domain struktúra:**
 - `app.trunkpeter.com`: Frontend (Svelte SPA, Nginx)
@@ -371,8 +371,8 @@ Az alkalmazás éles környezetben Hetzner VPS-en fut, Dokploy (self-hosted PaaS
 3. **Dokploy projekt létrehozása** – Docker Compose alapú service, GitHub repo összekötése, `docker-compose.prod.yml` mint compose fájl megadása
 
 4. **Environment Variables** beállítása a Dokploy UI-ban. A teljes lista a [`.env.example`](./.env.example)-ben van, minden változónál leírva, mi történik nélküle. Éles környezetben a fejlesztői beállításon túl ezek is kellenek:
-   - `REDIS_PASSWORD`, `REDIS_CONNECTION` – a rate limiting és a SignalR backplane. **Egynél több replikánál kötelező**, és a hiányában az API indulásnál leáll
-   - `API_REPLICAS` – a példányszám. Ebből következik, hogy kell-e Redis, és mekkora a DB kapcsolatkészlet példányonként. Alapértéke 2
+   - `REDIS_PASSWORD`, `REDIS_CONNECTION` – a rate limiting és a SignalR backplane. **Egynél több replikánál kötelező**, és a hiányában az API indulásnál leáll. Egy replikánál az alkalmazás akkor sem használja, ha be van állítva: a Redis-konténer elindul, de üresjáratban fut
+   - `API_REPLICAS` – a példányszám. Ebből következik, hogy hány API-konténer indul, kell-e Redis, és mekkora a DB kapcsolatkészlet példányonként. A compose alapértéke 2, a változó nélküli helyi `dotnet run` alapértéke 1
    - `RESEND_API_KEY`, `EMAIL_FROM` – tranzakciós e-mailek
    - `OTLP_LOGS_ENDPOINT`, `OO_INGEST_USER`, `OO_INGEST_TOKEN`, `ZO_ROOT_USER_EMAIL`, `ZO_ROOT_USER_PASSWORD` – naplózás
    - `DOMAIN`, `FRONTEND_DOMAIN`, `S3_DOMAIN`, `COOKIE_DOMAIN`, `S3_PUBLIC_URL` – routing és sütik
@@ -386,7 +386,7 @@ Indulás előtt érdemes végigmenni az [`OPERATIONS.md`](./OPERATIONS.md) 5. fe
 
 A Cloudflare proxy ~100 másodperc inaktivitás után bontja a WebSocket kapcsolatokat. Ennek elkerülésére a frontend SignalR kliens rendszeres keepalive ping-et küld (`VITE_SIGNALR_KEEPALIVE_SECONDS`, alapértelmezetten 15mp), ami környezeti változóból ki-/bekapcsolható.
 
-A két backend replika között az események Redis backplane-en jutnak át. Affinity süti nem kell: a kliens negotiate nélkül, csak WebSockettel kapcsolódik, így a kapcsolat egyetlen kérésből épül fel, és nincs második kérés, amelynek ugyanarra a példányra kellene érkeznie.
+Több backend replika esetén az események Redis backplane-en jutnak át a replikák között. Affinity süti nem kell: a kliens negotiate nélkül, csak WebSockettel kapcsolódik, így a kapcsolat egyetlen kérésből épül fel, és nincs második kérés, amelynek ugyanarra a példányra kellene érkeznie.
 
 ### Biztonsági fejlécek
 
@@ -398,7 +398,7 @@ A teljes infrastruktúra-döntésekről, gotchákról és implementációs sorre
 
 ## Hordozhatóság
 
-Az alkalmazás **nincs a Dokployhoz kötve**. Az alkalmazáskódban nincs platformspecifikus rész: minden konfiguráció környezeti változóból érkezik, a komponensek szabványos Docker konténerek, a `replicas: 2` is sima Compose.
+Az alkalmazás **nincs a Dokployhoz kötve**. Az alkalmazáskódban nincs platformspecifikus rész: minden konfiguráció környezeti változóból érkezik, a komponensek szabványos Docker konténerek, a `replicas: ${API_REPLICAS:-2}` is sima Compose.
 
 A platformhoz kötődő rész a **Reverse proxy routing deklarációja**, Traefik címkék három szolgáltatás `labels:` blokkjában. Másik környezetben ennek a megfelelőjét kell megírni:
 
