@@ -111,7 +111,10 @@ k6 run -e BASE_URL=http://<laptop-ip>:8088 --summary-export loadtest/results/bas
 k6 run -e BASE_URL=http://<laptop-ip>:8088 --summary-export loadtest/results/load.json --out csv=loadtest/results/load.csv loadtest/k6/load.js
 ```
 
-A mérés alatt a laptopon más ne fusson.
+A mérés alatt a laptopon más ne fusson, és **a Docker Desktop ablaka is legyen bezárva**: 
+a motor nélküle is fut, a felülete viszont CPU-t visz el a Docker-gép magjaitól. 
+A kalibráció ezt kimutatta: az ablak bezárása után kb. 11%-kal gyorsabb lett ugyanaz a számítás. 
+Mérés előtt és után is érdemes kalibrálni, hogy a laptop állapota rögzítve legyen.
 
 ## Amit érdemes tudni
 
