@@ -263,21 +263,24 @@ try
         ExpiryMinutes = int.Parse(jwtExpiryMinutes),
         RefreshTokenLifetimeMinutes = int.Parse(jwtRefreshTokenLifetime)
     });
-    builder.Services.AddRedisAndSignalR(redisConnection);
+    builder.Services.AddRedisAndSignalR(redisConnection, apiReplicas);
     builder.Services.AddRateLimiting(redisConnection, apiReplicas);
 
-    //Figyelmeztetés, mert ez az egyetlen pont, ahol a deklarált topológia és a valóság
-    //elváhat: a `docker compose up --scale pm-api=N` felülírja a compose `deploy.replicas`
-    //értékét anélkül, hogy az API_REPLICAS változna. Ilyenkor az alkalmazás egypéldányosnak
-    //hiszi magát, és a korlátok példányonként számolnak. A naplóban ez legalább látszik.
+    //Figyelmeztetés, mert ez az egyetlen pont, ahol a deklarált topológia és a valóság elváhat:
+    //a `docker compose up --scale pm-api=N` felülírja a compose `deploy.replicas`
+    //értékét anélkül, hogy az API_REPLICAS változna. 
+    //Ilyenkor az alkalmazás egypéldányosnak hiszi magát:
+    //a korlátok példányonként számolnak, és a valós idejű értesítések nem jutnak át a példányok között.
+    //A naplóban ez legalább látszik.
     if (apiReplicas == 1)
     {
         //A Resend csomagnak is van Log tipusa, ezert teljes nev kell
         Serilog.Log.Warning(
-            "A kerelemkorlatozas a folyamat memoriajaban szamol (API_REPLICAS=1). "
-            + "Ha tobb API peldany fut, a korlatok PELDANYONKENT szamolnak - ilyenkor "
-            + "allitsd az API_REPLICAS-t a tenyleges peldanyszamra, hogy a Redis-es "
-            + "megosztott szamlalo lepjen eletbe. {EventType}", "RateLimitInMemory");
+            "Egypeldanyos mod (API_REPLICAS=1): a kerelemkorlatozas a folyamat memoriajaban "
+            + "szamol, es a SignalR nem hasznal Redis backplane-t. Ha tobb API peldany fut, "
+            + "a korlatok PELDANYONKENT szamolnak, es a valos ideju ertesitesek nem jutnak at "
+            + "a peldanyok kozott - ilyenkor allitsd az API_REPLICAS-t a tenyleges "
+            + "peldanyszamra. {EventType}", "RateLimitInMemory");
     }
     builder.Services.AddSwagger();
     builder.Services.AddCors(options =>

@@ -5,7 +5,8 @@
 # A peldanyszam es az API_REPLICAS EGYUTT valtozik: a --scale pm-api=1 csak a kontenerek
 # szamat irna at, az alkalmazas tovabbra is 2 peldanyt feltetelezne (40-es kapcsolatkeszlet).
 # 1 peldanynal a kapcsolatkeszlet 80, a kerelemkorlat szamlaloja pedig a folyamat
-# memoriajaban van: a Redis FLUSHALL nem nullazza, csak az API ujrainditasa.
+# memoriajaban van: a Redis FLUSHALL nem nullazza, csak az API ujrainditasa. 
+# A SignalR sem hasznal Redis backplane-t; a Redis kontener fut, de az API nem csatlakozik hozza.
 
 services:
   pm-api:

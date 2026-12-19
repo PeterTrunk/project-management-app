@@ -273,8 +273,9 @@ tényleges kapacitássá fordítja.
   újraindítás nullázza a számlálókat. Az indulási naplóban ilyenkor egy `WRN` sor áll
   (`RateLimitInMemory`), ami kimondja a módot.
 - **A `docker compose up --scale pm-api=N` NEM elég.** Felülírja a `deploy.replicas`-t, de az
-  env vart nem — az alkalmazás ilyenkor egypéldányosnak hiszi magát, és a korlátok
-  példányonként számolnak. Mindig az `API_REPLICAS`-t állítsd át.
+  env vart nem — az alkalmazás ilyenkor egypéldányosnak hiszi magát: a korlátok
+  példányonként számolnak, és a valós idejű értesítések nem jutnak át a példányok között.
+  Mindig az `API_REPLICAS`-t állítsd át.
 - **Nyolc példány felett** a 10-es alsó pool-korlát miatt a példányok együtt több kapcsolatot
   kérhetnének, mint a `max_connections`. Ilyenkor az indulási napló egy `WRN` sorban
   (`DbPoolFloorReached`) megadja a szükséges értéket, amit a `POSTGRES_MAX_CONNECTIONS`-ba kell
