@@ -64,7 +64,7 @@ taskhoz csatolt.
 > ### Tárolócsere után a mentési célt ÁT KELL ÁLLÍTANI
 >
 > A mentés **egy volume nevére** van konfigurálva a Dokploy felületén, nem a repóban. A
-> MinIO → SeaweedFS cserével a volume neve `minio_data`-ról **`seaweed_data`**-ra változott.
+> MinIO => SeaweedFS cserével a volume neve `minio_data`-ról **`seaweed_data`**-ra változott.
 >
 > Ha a backup job nem kerül át, a napi mentés **továbbra is lefut és zöld marad**, de a
 > felhasználói csatolmányok **kimaradnak belőle** - és ez csak egy visszaállításnál derülne ki.
@@ -123,7 +123,7 @@ ORDER BY _timestamp DESC
 ```
 
 **A mezőnevek csupa kisbetűsek, aláhúzás nélkül.** A Serilog tulajdonságneveiből az OTLP-úton
-`EventType` → `eventtype`, `UserId` → `userid` lesz — nem `event_type` és nem `attributes_`
+`EventType` => `eventtype`, `UserId` => `userid` lesz — nem `event_type` és nem `attributes_`
 előtaggal. Ez a v1.0.0 image-en **méréssel ellenőrizve**, nem feltételezés.
 
 További mezők, amelyek minden sornál megvannak:
@@ -273,8 +273,9 @@ tényleges kapacitássá fordítja.
   újraindítás nullázza a számlálókat. Az indulási naplóban ilyenkor egy `WRN` sor áll
   (`RateLimitInMemory`), ami kimondja a módot.
 - **A `docker compose up --scale pm-api=N` NEM elég.** Felülírja a `deploy.replicas`-t, de az
-  env vart nem — az alkalmazás ilyenkor egypéldányosnak hiszi magát, és a korlátok
-  példányonként számolnak. Mindig az `API_REPLICAS`-t állítsd át.
+  env vart nem — az alkalmazás ilyenkor egypéldányosnak hiszi magát: a korlátok
+  példányonként számolnak, és a valós idejű értesítések nem jutnak át a példányok között.
+  Mindig az `API_REPLICAS`-t állítsd át.
 - **Nyolc példány felett** a 10-es alsó pool-korlát miatt a példányok együtt több kapcsolatot
   kérhetnének, mint a `max_connections`. Ilyenkor az indulási napló egy `WRN` sorban
   (`DbPoolFloorReached`) megadja a szükséges értéket, amit a `POSTGRES_MAX_CONNECTIONS`-ba kell
@@ -570,8 +571,8 @@ A jogi dokumentumok olyan állításokat tartalmaznak, amelyeknek az indulás pi
       adataival -, tehát ez nem hiba, hanem higiénia: az admin jelszava ne üljön az API
       konténerében, és a token önállóan rotálható legyen.
       Megjegyzés: a nyílt kiadás **csak `admin` szerepkört** engedélyez (mérve), tehát ez nem
-      jogosultság-szűkítés. Lépések: belépés → *Management → Users* → új felhasználó → a két
-      változó átírása → **csak a `pm-api`** redeploy (az aggregátort nem kell újraindítani)
+      jogosultság-szűkítés. Lépések: belépés => *Management => Users* => új felhasználó => a két
+      változó átírása => **csak a `pm-api`** redeploy (az aggregátort nem kell újraindítani)
 - [x] ~~**A naplófelület elérése eldöntve.**~~ Marad **loopback + SSH-tunnel**, Traefik-útvonal
       nélkül - ez a biztonságosabb választás, és a gyakorlatban megoldott. Ugyanígy a
       tárolóé is (`127.0.0.1:23646`). Figyelem: a tunnel **elfedi a helyi portokat**, ezért
@@ -699,13 +700,13 @@ megtelt, hanem hogy **a RAM-használat pontosan ugyanannyival csökkent**:
 | | RAM `used` | Swap `used` | `available` |
 |---|---|---|---|
 | build előtt | 2.5 GiB | 76 KiB | 1.3 GiB |
-| build közben | 2.4 → 2.3 GiB | 108 MiB | 1.3 → 1.4 GiB |
+| build közben | 2.4 => 2.3 GiB | 108 MiB | 1.3 => 1.4 GiB |
 | **csúcs** | 2.1 GiB | **809 MiB** | 1.6 GiB |
 | build vége | **1.7 GiB** | 664 MiB | **2.0 GiB** |
 | deploy után | 1.9 GiB | 655 MiB | 1.8 GiB |
 
-A RAM 2.5 → 1.7 GiB-re esett (820 MiB), a swap ugyanekkor 0-ról 809 MiB-ra nőtt: gyakorlatilag
-**1:1 átköltöztetés**, nem véletlen egybeesés. És az `available` a build alatt **nőtt**, 1.3 →
+A RAM 2.5 => 1.7 GiB-re esett (820 MiB), a swap ugyanekkor 0-ról 809 MiB-ra nőtt: gyakorlatilag
+**1:1 átköltöztetés**, nem véletlen egybeesés. És az `available` a build alatt **nőtt**, 1.3 =>
 2.0 GiB - pontosan akkor keletkezett tartalék, amikor kellett. Swap nélkül ennek a 820 MiB-nak
 nem lett volna hova mennie.
 
@@ -940,6 +941,46 @@ ha egyetlen push háromnál több ágat érint (`push_event_hooks_limit`). Ezekb
 webhook **meg sem érkezik**, tehát nincs mit észlelni, és nincs mihez pótlást rendelni.
 
 Üzemeltetési oldalon az egyetlen hely, ahol ez utólag látszik, a **szolgáltató saját
-kézbesítési naplója** (GitHub: Settings → Webhooks → Recent Deliveries; GitLab: Webhook →
+kézbesítési naplója** (GitHub: Settings => Webhooks => Recent Deliveries; GitLab: Webhook =>
 Recent events). Ha egy fejlesztő azt jelzi, hogy egy pushról semmi nem jelent meg, ezt érdemes
 először megnézni — ilyenkor nem a mi oldalunkon van hiba.
+
+---
+
+## 9. A kliens IP-címe a proxyk mögött
+
+A kérés útja élesben: kliens => Cloudflare => Traefik => API. A backend a valódi klienscímet két
+lépésben állítja vissza (`Middleware/ClientIpResolution.cs`):
+
+1. Az `X-Forwarded-For` **jobb szélső** elemét veszi át, de csak belső (konténer-) küldőtől. Ezt
+   az elemet a Traefik írja: annak a címe, aki hozzá kapcsolódott, élesben egy Cloudflare-edge.
+2. Ha ez a cím a Cloudflare közzétett tartományába esik, a `CF-Connecting-IP` fejléc adja a
+   klienst. Ha nem, a fejlécet figyelmen kívül hagyja, tehát a Cloudflare megkerülésével nem
+   lehet tetszőleges címet beírni.
+
+Ettől függ minden IP-alapú kérésszám-korlát (bejelentkezés, regisztráció, jelszó-visszaállítás,
+megerősítő levél) és a naplók IP-mezője. A javítás előtt ezek a Traefik címét látták, tehát a
+korlátok az összes felhasználóra **együtt** számoltak.
+
+### A Cloudflare-tartományok karbantartása
+
+A tartományok a kódban vannak, a forrásuk https://www.cloudflare.com/ips-v4 és
+https://www.cloudflare.com/ips-v6 (utolsó egyeztetés: 2026-12-18, 15 IPv4 és 7 IPv6 tartomány).
+**Félévente érdemes egyeztetni.** Ha a Cloudflare új tartományt vesz fel, az onnan érkező kérések
+az edge címével jelennek meg, nem a kliensével. Ez nem biztonsági rés, csak a korábbi, pontatlan
+állapot az érintett forgalomra: több felhasználó osztozik egy korláton.
+
+### Ellenőrzés deploy után
+
+Napló helyett működési próbával, mert a sikertelen bejelentkezés naplósora szándékosan nem
+tartalmaz IP-t. A bejelentkezés kulcsa a cím **és** az e-mail együtt (`login:{ip}:{email}`,
+5 próbálkozás / 15 perc):
+
+1. Otthoni hálózatról hatszor egymás után hibás jelszó egy tesztfiókkal: a hatodik válasz
+   „Meghaladtad a maximális bejelentkezési kísérletek számát".
+2. Közvetlenül utána telefonról, **mobilneten** (WiFi nélkül) ugyanazzal a fiókkal, helyes
+   jelszóval: a bejelentkezésnek **sikerülnie kell**.
+
+Ha a 2. lépés is a korlátba fut, a két kérés ugyanazzal a címmel érkezett, vagyis a
+visszaállítás nem működik (például megváltozott a proxylánc). A javítás előtt pontosan ez történt
+volna.

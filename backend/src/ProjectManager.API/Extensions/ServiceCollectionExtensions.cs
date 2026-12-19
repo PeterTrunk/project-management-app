@@ -219,7 +219,10 @@ namespace ProjectManager.API.Extensions
             return services;
         }
 
-        public static IServiceCollection AddRedisAndSignalR(this IServiceCollection services, string? redisConnection)
+        public static IServiceCollection AddRedisAndSignalR(
+            this IServiceCollection services,
+            string? redisConnection,
+            int apiReplicas)
         {
             //Explicit időzítés, hogy a kliens és a szerver ne mondhasson ellent egymásnak.
             //A szabály: a ClientTimeoutInterval legyen legalább kétszerese annak, amilyen gyakran a kliens pingel (VITE_SIGNALR_KEEPALIVE_SECONDS).
@@ -230,11 +233,12 @@ namespace ProjectManager.API.Extensions
                 options.KeepAliveInterval = TimeSpan.FromSeconds(15);
                 options.ClientTimeoutInterval = TimeSpan.FromSeconds(60);
             });
-            //A backplane feltételes, és ez helyes: egyetlen példánynál a memóriában tartott
-            //hub ugyanazt adja, mert nincs másik példány, akihez az üzenetet át kellene vinni.
-            //Több példánynál viszont a Redis kötelező - ezt az AddRateLimiting kényszeríti ki,
-            //ott egy helyen, hogy a két döntés ne tudjon ellentmondani egymásnak.
-            if (!string.IsNullOrEmpty(redisConnection))
+            //A backplane a példányszámtól függ, ugyanúgy, mint a kérelemkorlátozás: egyetlen
+            //példánynál a memóriában tartott hub ugyanazt adja, mert nincs másik példány,
+            //akihez az üzenetet át kellene vinni. Egy beállított REDIS_CONNECTION ilyenkor
+            //sem kapcsolja be, különben minden üzenet feleslegesen megjárná a Redist.
+            //Több példánynál a Redis kötelező - ezt az AddRateLimiting kényszeríti ki.
+            if (apiReplicas > 1 && !string.IsNullOrEmpty(redisConnection))
             {
                 //SignalR backplane
                 signalRBuilder.AddStackExchangeRedis(redisConnection, options =>

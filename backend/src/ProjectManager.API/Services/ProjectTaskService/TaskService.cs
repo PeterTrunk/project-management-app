@@ -461,7 +461,16 @@ namespace ProjectManager.API.Services.ProjectTaskService
                 prevTask = neighbours.Prev;
                 nextTask = neighbours.Next;
 
-                newPosition = _lexorankService.GetMiddle(prevTask?.Position, nextTask?.Position);
+                try
+                {
+                    newPosition = _lexorankService.GetMiddle(prevTask?.Position, nextTask?.Position);
+                }
+                catch (InvalidOperationException)
+                {
+                    //Friss újrasorszámozás után a szomszédok között mindig van hely. Ha mégsem,
+                    //közben egy másik kérés átírta az oszlopot.
+                    throw new ConflictException(OrderChangedMessage);
+                }
             }
 
             task.Position = newPosition;
@@ -902,6 +911,9 @@ namespace ProjectManager.API.Services.ProjectTaskService
 
         // A mozgatás referenciája és a mögötte következő feladat, plusz az a jelzés, hogy az
         // oszlopban van-e duplikált sorrendkulcs a beszúrás helyén.
+        private const string OrderChangedMessage =
+            "A feladatok sorrendje időközben módosult. Töltsd újra az oldalt, és próbáld újra!";
+
         private sealed record NeighbourLookup(
             ProjectTask? Prev, ProjectTask? Next, bool ColumnHasDuplicate);
 
@@ -949,6 +961,14 @@ namespace ProjectManager.API.Services.ProjectTaskService
             {
                 prev = await _context.ProjectTasks
                     .FirstOrDefaultAsync(t => t.Id == afterTaskId && t.ProjectId == projectId);
+
+                //A felület mindig a cél oszlop egy feladatát küldi.
+                //Ha a referencia máshol van, közben valaki elmozgatta, tehát a kliens nézete elavult.
+                //Egy másik oszlop pozíciójából számolva a feladat rossz helyre kerülne,
+                //eltérő bucket esetén pedig a pozíciószámítás kivételt dobna
+                //(hiba erőfordulásának forrása: terheléses teszt által, 14 darab 500-as válasz).
+                if (prev != null && prev.ColumnId != columnId)
+                    throw new ConflictException(OrderChangedMessage);
             }
 
             if (prev == null)
@@ -977,12 +997,7 @@ namespace ProjectManager.API.Services.ProjectTaskService
                 .OrderBy(t => t.Position)
                 .FirstOrDefaultAsync();
 
-            //A referencia oszlopához kötve: a kérés átadhat egy MÁS oszlopban lévő feladatot
-            //referenciaként (a lekérdezése nem szűr oszlopra), és olyankor a cél oszlop egy
-            //véletlenül egyező pozíciója téves újrasorszámozást váltana ki. A duplikáció
-            //állítása csak akkor értelmes, ha a referencia tényleg ebben az oszlopban van.
             var hasDuplicate = next != null
-                && prev.ColumnId == columnId
                 && _lexorankService.HasCollision(prev.Position, next.Position);
 
             return new NeighbourLookup(prev, next, hasDuplicate);
@@ -1068,8 +1083,7 @@ namespace ProjectManager.API.Services.ProjectTaskService
                     }
                     catch (Exception ex) when (ConcurrencyErrors.IsConflict(ex))
                     {
-                        throw new ConflictException(
-                            "A feladatok sorrendje időközben módosult. Töltsd újra az oldalt, és próbáld újra!");
+                        throw new ConflictException(OrderChangedMessage);
                     }
                 }
 

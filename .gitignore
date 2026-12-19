@@ -462,3 +462,6 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# Terheleses teszt eredmenyei (meresenkent ujrakeletkeznek)
+loadtest/results/

@@ -67,7 +67,7 @@ teszt, ami nem néz oda.
 A tesztek elválasztását a **Respawn** adja: `TRUNCATE ... CASCADE` minden teszt **előtt**
 (nem utána — így egy elszállt teszt állapota megvizsgálható marad).
 
-Összesen **115 teszt** (114 aktív, 1 szándékosan kihagyott), futásidő ~20 másodperc.
+Összesen **256 teszt** (2026-12-18).
 
 **Füstteszt** — az infrastruktúra maga:
 - a migrációk lefutottak, nincs függőben lévő
@@ -136,9 +136,6 @@ metódus nem maradhat teszt nélkül.
 - a teljes szerepkör-hierarchia (Viewer &lt; Member &lt; Admin &lt; Owner), 10 kombinációban
 - **fail-closed**: ismeretlen szerepkör, ismeretlen követelmény, és mindkettő egyszerre —
   ez utóbbi zárja a `-1 >= -1` lyukat
-
-Egy `Skip`-elt teszt jelzi az ismert eltérést: a szinkron `SaveChanges()` nincs felülírva az
-`AppDbContext`-ben, tehát ott kimarad az időbélyegzés. Ennek javítása külön döntés.
 
 **Docker nélkül:** a `PMA_TEST_POSTGRES` környezeti változóval egy meglévő adatbázisra
 irányítható. Ide soha ne a fejlesztői adatbázis kerüljön — a Respawn minden táblát ürít.

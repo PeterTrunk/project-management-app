@@ -1,0 +1,160 @@
+# Terheleses teszt kornyezete - a laptopon fut, NEM eles kornyezet.
+#
+# Az eles docker-compose.prod.yml a Dokploy Traefikjere es kulso halozatara epul,
+# ezert onmagaban nem indul el egy masik gepen. Ez a fajl ugyanazt a topologiat
+# rakja ossze onalloan: sajat Traefik, 2 API peldany Redis backplane-nel, PostgreSQL,
+# SeaweedFS. A frontend es a naploaggregator kimarad: a terheles az API-t eri,
+# a frontend statikus fajljai nem resze a meresnek.
+#
+# MINDEN ERTEK TESZTERTEK, NEM TITOK. Szandekosan nincs ${...} behelyettesites:
+# igy a fajl nem keveredik a .env-hez, es a tesztkornyezet egy paranccsal indul.
+#
+# Az eroforras-korlat NEM itt van, hanem a Docker Desktop WSL2 gepen (.wslconfig,
+# lasd README): igy a Traefik, az adatbazis es az API EGYUTT osztozik a 2 magon,
+# ahogy a VPS-en is.
+
+name: pma-loadtest
+
+services:
+  postgres:
+    image: postgres:17
+    container_name: lt-postgres
+    command: postgres -c max_connections=100
+    environment:
+      POSTGRES_DB: loadtest
+      POSTGRES_USER: loadtest
+      POSTGRES_PASSWORD: loadtest-db-pass
+    volumes:
+      - lt_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loadtest -d loadtest"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [loadtest]
+
+  redis:
+    image: redis:8-alpine
+    container_name: lt-redis
+    command: redis-server --requirepass loadtest-redis-pass
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "loadtest-redis-pass", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [loadtest]
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.46
+    container_name: lt-file-storage
+    environment:
+      AWS_ACCESS_KEY_ID: loadtest-s3-key
+      AWS_SECRET_ACCESS_KEY: loadtest-s3-secret
+    command: >
+      mini -dir=/data -s3
+      -s3.autoCreateBucket
+      -s3.allowedOrigins=http://localhost
+      -admin.password=loadtest-admin-pass
+    volumes:
+      - lt_seaweed:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8333/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [loadtest]
+
+  traefik:
+    # Az eles gepen a Dokploy sajat Traefikje fut. Ha lehet, ugyanazt a verziot
+    # erdemes ide irni: a VPS-en `docker ps --filter name=traefik --format "{{.Image}}"`.
+    # FIGYELEM: a Docker Engine 29 a regi API-verziokat mar nem fogadja. Ha a Traefik
+    # naplojaban "client version ... is too old" hiba all, es a /health 404-et ad, a
+    # Traefik-verzio tul regi a laptop Dockerehez - ilyenkor egy ujabb v3 kiadas kell.
+    image: traefik:v3.6
+    container_name: lt-traefik
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=pma-loadtest
+      - --entrypoints.web.address=:80
+    ports:
+      # A laptop minden interfeszen: a terhelest a masik gep kuldi.
+      - "8088:80"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [loadtest]
+
+  pm-api:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    deploy:
+      replicas: 2
+    # Ugyanaz a healthcheck, mint elesben: a Traefik az indulo es a nem egeszseges
+    # peldanyt kiszuri.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:5178/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5178
+      # Teszt-titok, legalabb 32 bajt (a Program.cs ellenorzi).
+      JWT_SECRET: loadtest-jwt-secret-not-a-real-secret-0123456789
+      JWT_ISSUER: ProjectManager.API
+      JWT_AUDIENCE: ProjectManager.Client
+      # SZANDEKOSAN hosszu (4 ora): a meres kozben ne jarjon le a token. Elesben rovidebb,
+      # de az elettartam a keresek feldolgozasat nem befolyasolja.
+      JWT_EXPIRY_MINUTES: "240"
+      JWT_REFRESH_TOKEN_LIFETIME: "10080"
+      DATABASE_URL: Host=postgres;Port=5432;Database=loadtest;Username=loadtest;Password=loadtest-db-pass
+      POSTGRES_MAX_CONNECTIONS: "100"
+      # 32 nulla bajt base64-ben. CSAK tesztre: titkositott adat (TOTP) itt nem keletkezik.
+      ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      RESEND_API_KEY: re_loadtest_dummy
+      EMAIL_FROM: noreply@loadtest.local
+      REDIS_CONNECTION: redis:6379,password=loadtest-redis-pass
+      API_REPLICAS: "2"
+      FRONTEND_URL: http://localhost
+      API_BASE_URL: http://localhost:8088
+      S3_ENDPOINT: seaweedfs:8333
+      S3_ACCESS_KEY: loadtest-s3-key
+      S3_SECRET_KEY: loadtest-s3-secret
+      S3_BUCKET: loadtest
+      S3_USE_SSL: "false"
+      S3_PUBLIC_URL: ""
+      MAX_UPLOAD_SIZE_MB: "64"
+      ORPHAN_CLEANUP_INTERVAL_HOURS: "24"
+      TOKEN_CLEANUP_INTERVAL_HOURS: "6"
+      REFRESH_TOKEN_RETENTION_DAYS: "30"
+      CONFIRMED_UPLOAD_LOG_RETENTION_DAYS: "90"
+      # Ures: a naplo csak a konzolra megy (az indulaskor ez egy figyelmeztetes).
+      OTLP_LOGS_ENDPOINT: ""
+      COOKIE_DOMAIN: ""
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.api.rule=PathPrefix(`/`)"
+      - "traefik.http.routers.api.entrypoints=web"
+      - "traefik.http.services.api.loadbalancer.server.port=5178"
+      # Ugyanaz az aktiv health check, mint elesben.
+      - "traefik.http.services.api.loadbalancer.healthcheck.path=/health"
+      - "traefik.http.services.api.loadbalancer.healthcheck.interval=10s"
+      - "traefik.http.services.api.loadbalancer.healthcheck.timeout=3s"
+    networks: [loadtest]
+
+networks:
+  loadtest:
+    name: pma-loadtest
+
+volumes:
+  lt_postgres:
+  lt_seaweed:
