@@ -175,3 +175,41 @@ export function backfillBadgeClass(kind: BackfillKind): string {
 export function openBackfillCount(rows: CommitBackfillResponse[]): number {
     return rows.filter(row => row.state !== 'Completed').length;
 }
+
+/**
+ * A figyelmet kérő, HIBÁS sorok száma: a sikertelen és a csak részben pótolt pushok. A git nézet
+ * ezt a szakasz fejlécén akkor is mutatja, ha a lista be van csukva - a hiba ne bújhasson el
+ * a becsukott lista mögé.
+ */
+export function failedBackfillCount(rows: CommitBackfillResponse[]): number {
+    return rows.filter(row => {
+        const kind = describeBackfill(row).kind;
+        return kind === 'failed' || kind === 'partial';
+    }).length;
+}
+
+/** A sorrend: elöl a hibák, utána a még pótlandók, a futók, és végül a sikeresek. */
+const KIND_ORDER: Record<BackfillKind, number> = {
+    failed: 0,
+    partial: 1,
+    pending: 2,
+    running: 3,
+    done: 4
+};
+
+/**
+ * A lista megjelenítési sorrendje.
+ *
+ * Előbb az állapot, mert a lista teendőlista: a hibás sorral van dolga a felhasználónak, a
+ * pótolttal már nincs. Azonos állapoton belül repó és ág szerint ABC-ben, hogy ugyanannak az
+ * ágnak a pushai egymás mellé kerüljenek; azon belül a frissebb elöl. Új tömböt ad, a tárolót
+ * nem rendezi át - ott az érkezési sorrend a természetes.
+ */
+export function sortBackfills(rows: CommitBackfillResponse[]): CommitBackfillResponse[] {
+    const where = (row: CommitBackfillResponse) => `${row.repoFullName} ${row.ref ?? ''}`;
+
+    return [...rows].sort((a, b) =>
+        KIND_ORDER[describeBackfill(a).kind] - KIND_ORDER[describeBackfill(b).kind]
+        || where(a).localeCompare(where(b), 'hu')
+        || b.createdAt.localeCompare(a.createdAt));
+}

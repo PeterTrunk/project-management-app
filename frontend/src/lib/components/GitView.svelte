@@ -1,17 +1,38 @@
+<script lang="ts" context="module">
+    //A szakaszok becsukott állapotának MENTÉSE modul szinten: a nézetváltást túléli (a komponens közben megszűnik),
+    //az oldal újratöltését nem. 
+    //Egy egyszer becsukott hosszú lista így nem nyílik ki újra minden visszatéréskor.
+    //A modul szintű változó NEM reaktív - a felület a példány saját másolatából dolgozik.
+    let savedCollapsed = {
+        backfills: true,
+        unmatchedCommits: false,
+        unmatchedPrs: false,
+        linkedCommits: false,
+        linkedPrs: false
+    };
+</script>
+
 <script lang="ts">
     import { integrationStore } from '../stores/integrationStore';
     import { assignCommitToTaskAsync, assignPrToTaskAsync } from '../api/gitApi';
     import { runBackfillAsync } from '../api/gitBackfillApi';
     import { gitLinkStore } from '../stores/gitLinkStore';
     import { backfillStore, handleBackfillUpdated, describeBackfill, openBackfillCount,
-             backfillBadgeClass } from '../stores/backfillStore';
+             backfillBadgeClass, failedBackfillCount, sortBackfills } from '../stores/backfillStore';
     import { filterCommitLinks, filterPrLinks } from '../utils/gitLinks';
     import CommitCard from './CommitCard.svelte';
     import PrCard from './PrCard.svelte';
     import TaskPickerModal from '../components/TaskPickerModal.svelte';
 
     import { GitBranch, CircleCheck, ToggleLeft, ToggleRight, Search, CornerUpRight,
-             TriangleAlert, DownloadCloud, Loader } from 'lucide-svelte';
+             TriangleAlert, DownloadCloud, Loader, ChevronDown, ChevronRight } from 'lucide-svelte';
+
+    let collapsed = { ...savedCollapsed };
+
+    function toggle(section: keyof typeof collapsed) {
+        collapsed = { ...collapsed, [section]: !collapsed[section] };
+        savedCollapsed = collapsed;
+    }
 
     import { notify } from '../stores/notificationStore';
 
@@ -33,6 +54,7 @@
 
     let activeTab: 'unmatched' | 'linked' = 'unmatched';
     let searchQuery = '';
+    let unmatchedQuery = '';
 
     let error = '';
 
@@ -43,8 +65,9 @@
     //A hiányos pushok ugyanúgy a központi tárolóból jönnek, mint a hivatkozások: a lista a
     //projekt betöltésével érkezik, utána a `BackfillUpdated` esemény tartja frissen. Ezért a
     //pótlás után sincs újratöltés - és egy másik felhasználó indítása is azonnal látszik.
-    $: backfills = $backfillStore.backfills;
+    $: backfills = sortBackfills($backfillStore.backfills);
     $: openBackfills = openBackfillCount(backfills);
+    $: failedBackfills = failedBackfillCount(backfills);
 
     //Melyik soron fut ÉPP a mi kérésünk. A szerver állapota ettől független (azt a sor
     //`state` mezője mondja meg); ez csak a gomb letiltásához kell, amíg a válasz megjön.
@@ -75,8 +98,11 @@
         }
     }
 
-    $: unmatchedCommits = commitLinks.filter(c => c.taskId === null);
-    $: unmatchedPrs = prLinks.filter(p => p.taskId === null);
+    //A teljes darabszám a fül jelölőjéhez, a szűrt lista a megjelenítéshez
+    $: allUnmatchedCommits = commitLinks.filter(c => c.taskId === null);
+    $: allUnmatchedPrs = prLinks.filter(p => p.taskId === null);
+    $: unmatchedCommits = filterCommitLinks(allUnmatchedCommits, unmatchedQuery);
+    $: unmatchedPrs = filterPrLinks(allUnmatchedPrs, unmatchedQuery);
 
     $: linkedCommits = filterCommitLinks(commitLinks.filter(c => c.taskId !== null), searchQuery);
     $: linkedPrs = filterPrLinks(prLinks.filter(p => p.taskId !== null), searchQuery);
@@ -163,11 +189,29 @@
             {#if backfills.length > 0}
                 <div class="section">
                     <h3>
-                        Hiányos pushok
-                        {#if openBackfills > 0}
-                            <span class="tab-badge">{openBackfills}</span>
+                        <button
+                            class="section-toggle"
+                            aria-expanded={!collapsed.backfills}
+                            on:click={() => toggle('backfills')}>
+                            {#if collapsed.backfills}
+                                <ChevronRight size={14} />
+                            {:else}
+                                <ChevronDown size={14} />
+                            {/if}
+                            Hiányos pushok
+                            {#if openBackfills > 0}
+                                <span class="tab-badge">{openBackfills}</span>
+                            {/if}
+                        </button>
+                        <!-- Becsukva is látszik: a hiba látszódjon mindig -->
+                        {#if failedBackfills > 0}
+                            <span class="failed-alert" title="Sikertelen vagy csak részben sikerült pótlás - a lista elején">
+                                <TriangleAlert size={12} /> {failedBackfills} hibás pótlás
+                            </span>
                         {/if}
                     </h3>
+
+                    {#if !collapsed.backfills}
                     <p class="section-note">
                         A git szolgáltatók nem küldik el minden push minden commitját. Ezek a sorok
                         azt mutatják, hol maradt ki commit &mdash; a pótlás a szolgáltató API-jából
@@ -216,6 +260,7 @@
                             </div>
                         {/each}
                     </div>
+                    {/if}
                 </div>
             {/if}
 
@@ -223,8 +268,8 @@
                 <button class="tab-btn" class:active={activeTab === 'unmatched'}
                     on:click={() => activeTab = 'unmatched'}>
                     Hozzárendeletlen
-                    {#if unmatchedCommits.length + unmatchedPrs.length > 0}
-                        <span class="tab-badge">{unmatchedCommits.length + unmatchedPrs.length}</span>
+                    {#if allUnmatchedCommits.length + allUnmatchedPrs.length > 0}
+                        <span class="tab-badge">{allUnmatchedCommits.length + allUnmatchedPrs.length}</span>
                     {/if}
                 </button>
                 <button class="tab-btn" class:active={activeTab === 'linked'}
@@ -237,10 +282,36 @@
             </div>
 
             {#if activeTab === 'unmatched'}
+                <!-- A task kulcsa itt nincs (épp az hiányzik), ezért a kereső a többi mezőre illeszt -->
+                <div class="search-row">
+                    <span class="search-icon"><Search size={14} /></span>
+                    <input
+                        type="text"
+                        placeholder="Keresés sha, üzenet, szerző vagy PR-szám szerint"
+                        bind:value={unmatchedQuery}
+                    />
+                </div>
+
                 <div class="section">
-                    <h3>Hozzárendeletlen Commitok ({unmatchedCommits.length})</h3>
-                    {#if unmatchedCommits.length === 0}
+                    <h3>
+                        <button
+                            class="section-toggle"
+                            aria-expanded={!collapsed.unmatchedCommits}
+                            on:click={() => toggle('unmatchedCommits')}>
+                            {#if collapsed.unmatchedCommits}
+                                <ChevronRight size={14} />
+                            {:else}
+                                <ChevronDown size={14} />
+                            {/if}
+                            Hozzárendeletlen Commitok ({unmatchedCommits.length})
+                        </button>
+                    </h3>
+                    {#if collapsed.unmatchedCommits}
+                        <!-- becsukva: a lista nem renderelődik -->
+                    {:else if allUnmatchedCommits.length === 0}
                         <p class="empty">Minden commit hozzá van rendelve taskhoz!</p>
+                    {:else if unmatchedCommits.length === 0}
+                        <p class="empty">Nincs találat erre a keresésre.</p>
                     {:else}
                         <div class="git-list">
                             {#each unmatchedCommits as commit (commit.id)}
@@ -258,9 +329,25 @@
                 </div>
 
                 <div class="section">
-                    <h3>Hozzárendeletlen Pull Requestek ({unmatchedPrs.length})</h3>
-                    {#if unmatchedPrs.length === 0}
+                    <h3>
+                        <button
+                            class="section-toggle"
+                            aria-expanded={!collapsed.unmatchedPrs}
+                            on:click={() => toggle('unmatchedPrs')}>
+                            {#if collapsed.unmatchedPrs}
+                                <ChevronRight size={14} />
+                            {:else}
+                                <ChevronDown size={14} />
+                            {/if}
+                            Hozzárendeletlen Pull Requestek ({unmatchedPrs.length})
+                        </button>
+                    </h3>
+                    {#if collapsed.unmatchedPrs}
+                        <!-- becsukva: a lista nem renderelődik -->
+                    {:else if allUnmatchedPrs.length === 0}
                         <p class="empty">Minden PR hozzá van rendelve taskhoz!</p>
+                    {:else if unmatchedPrs.length === 0}
+                        <p class="empty">Nincs találat erre a keresésre.</p>
                     {:else}
                         <div class="git-list">
                             {#each unmatchedPrs as pr (pr.id)}
@@ -289,14 +376,26 @@
                 </div>
 
                 <div class="section">
-                    <h3>Kapcsolt Commitok ({linkedCommits.length})</h3>
-                    {#if linkedCommits.length === 0}
+                    <h3>
+                        <button
+                            class="section-toggle"
+                            aria-expanded={!collapsed.linkedCommits}
+                            on:click={() => toggle('linkedCommits')}>
+                            {#if collapsed.linkedCommits}
+                                <ChevronRight size={14} />
+                            {:else}
+                                <ChevronDown size={14} />
+                            {/if}
+                            Kapcsolt Commitok ({linkedCommits.length})
+                        </button>
+                    </h3>
+                    {#if !collapsed.linkedCommits && linkedCommits.length === 0}
                         <p class="empty">
                             {searchQuery.trim() === ''
                                 ? 'Még nincs taskhoz kapcsolt commit.'
                                 : 'Nincs találat erre a keresésre.'}
                         </p>
-                    {:else}
+                    {:else if !collapsed.linkedCommits}
                         <div class="git-list">
                             {#each linkedCommits as commit (commit.id)}
                                 <div class="unmatched-item">
@@ -317,14 +416,26 @@
                 </div>
 
                 <div class="section">
-                    <h3>Kapcsolt Pull Requestek ({linkedPrs.length})</h3>
-                    {#if linkedPrs.length === 0}
+                    <h3>
+                        <button
+                            class="section-toggle"
+                            aria-expanded={!collapsed.linkedPrs}
+                            on:click={() => toggle('linkedPrs')}>
+                            {#if collapsed.linkedPrs}
+                                <ChevronRight size={14} />
+                            {:else}
+                                <ChevronDown size={14} />
+                            {/if}
+                            Kapcsolt Pull Requestek ({linkedPrs.length})
+                        </button>
+                    </h3>
+                    {#if !collapsed.linkedPrs && linkedPrs.length === 0}
                         <p class="empty">
                             {searchQuery.trim() === ''
                                 ? 'Még nincs taskhoz kapcsolt pull request.'
                                 : 'Nincs találat erre a keresésre.'}
                         </p>
-                    {:else}
+                    {:else if !collapsed.linkedPrs}
                         <div class="git-list">
                             {#each linkedPrs as pr (pr.id)}
                                 <div class="unmatched-item">
@@ -395,6 +506,44 @@
         margin: 0 0 0.75rem;
         border-bottom: 1px solid var(--border);
         padding-bottom: 0.5rem;
+    }
+
+    /* A fejlécben a becsukó gomb és a hibajelző egy sorban */
+    .section h3 {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    /* A fejléc maga a gomb: a komponens általános gombstílusa itt nem kell */
+    .section-toggle {
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-transform: inherit;
+        letter-spacing: inherit;
+        gap: 0.35rem;
+    }
+
+    .section-toggle:hover { color: var(--text-primary); }
+
+    .failed-alert {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.1rem 0.45rem;
+        border-radius: 4px;
+        border: 1px solid var(--accent-red);
+        background: var(--accent-red-bg);
+        color: var(--accent-red);
+        font-size: 0.72rem;
+        font-weight: bold;
+        text-transform: none;
+        letter-spacing: normal;
+        cursor: help;
     }
 
     .integrations-list {
