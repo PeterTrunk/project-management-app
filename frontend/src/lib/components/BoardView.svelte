@@ -10,7 +10,7 @@
     import { setTasks, taskStore, setActiveTask } from '../stores/taskStore';
     import { projectStore } from '../stores/projectStore';
     import { signalRService } from '../services/signalRService';
-    import { onMount } from 'svelte';
+    import { onMount, onDestroy } from 'svelte';
     import { reorderColumnsAsync } from '../api/columnApi';
     import { dndzone } from 'svelte-dnd-action';
     import { sprintStore } from '../stores/sprintStore';
@@ -114,14 +114,14 @@
 
     // Labels és members a szűrőkhöz
     let allLabels: LabelResponse[] = [];
-    projectStore.subscribe(state => {
+    onDestroy(projectStore.subscribe(state => {
         allLabels = state.labels;
-    });
+    }));
 
     let members: MemberResponse[] = [];
-    teamStore.subscribe(state => {
+    onDestroy(teamStore.subscribe(state => {
         members = state.members;
-    });
+    }));
     
     $: {
         columns; //columns változásra is reagáljon
@@ -205,7 +205,7 @@
     }
     
     // store figyelése
-    sprintStore.subscribe(state => {
+    onDestroy(sprintStore.subscribe(state => {
         sprints = state.sprints;
         const newActiveSprint = state.activeSprint;
         
@@ -215,25 +215,25 @@
         } else {
             activeSprint = newActiveSprint;
         }
-    });
+    }));
 
     let currentUserId = '';
-    authStore.subscribe(state => {
+    onDestroy(authStore.subscribe(state => {
         currentUserId = state.user?.userId ?? '';
-    });
+    }));
 
     let activeProjectId = '';
-    projectStore.subscribe(state => {
+    onDestroy(projectStore.subscribe(state => {
         activeProjectId = state.activeProject?.id ?? '';
-    });
+    }));
 
     let isDragging = false;
-    taskStore.subscribe(state => {
+    onDestroy(taskStore.subscribe(state => {
         tasks = state.tasks;
         //if (!isDragging) {
         //    distributeTasks(tasks);
         //}
-    });
+    }));
 
     //DND action
     let isReordering = false;
@@ -246,13 +246,13 @@
         isDropdownOpen = !isDropdownOpen;
     }
 
-    boardStore.subscribe(state => {
+    onDestroy(boardStore.subscribe(state => {
         boards = state.boards;
         activeBoard = state.activeBoard;
         if (!isDraggingColumns) {
             columns = state.columns;
         }
-    });
+    }));
 
     async function handleColumnFinalize(e: CustomEvent) {
         columns = e.detail.items;

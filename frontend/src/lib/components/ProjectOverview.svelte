@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte';
     import type { ProjectResponse } from '../api/projectApi';
     import { taskStore } from '../stores/taskStore';
     import { sprintStore } from '../stores/sprintStore';
@@ -22,16 +23,16 @@
 
     let isTaskDetailOpen = false;
 
-    taskStore.subscribe(state => {
+    onDestroy(taskStore.subscribe(state => {
         tasks = state.tasks.filter(t => !t.closedAt);
-    });
+    }));
 
-    sprintStore.subscribe(state => { activeSprint = state.activeSprint; });
+    onDestroy(sprintStore.subscribe(state => { activeSprint = state.activeSprint; }));
 
-    authStore.subscribe(state => {
+    onDestroy(authStore.subscribe(state => {
         currentUserId = state.user?.userId ?? '';
         displayName = state.user?.displayName ?? '';
-    });
+    }));
 
     // Összefoglaló számítások
     $: totalTasks = tasks.length;

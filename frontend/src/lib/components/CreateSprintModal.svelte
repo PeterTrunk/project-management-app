@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { onMount, onDestroy } from 'svelte';
     import type { ProjectResponse } from '../api/projectApi';
     import { createSprintAsync } from '../api/sprintApi';
     import { projectStore } from '../stores/projectStore';
@@ -26,9 +26,9 @@
         modalRef?.focus();
     });
 
-    projectStore.subscribe(state => {
+    onDestroy(projectStore.subscribe(state => {
         activeProject = state.activeProject ?? null;
-    });
+    }));
 
     async function handleSprintCreation() {
         error = '';

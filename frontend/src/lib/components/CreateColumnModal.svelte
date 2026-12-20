@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { onMount, onDestroy } from 'svelte';
     import { boardStore } from '../stores/boardStore';
     import { createColumnAsync, reorderColumnsAsync } from '../../lib/api/columnApi';
     import type { ColumnResponse } from '../../lib/api/columnApi';
@@ -22,10 +22,10 @@
 
     let columns: ColumnResponse[] = [];
     let activeBoardName = '';
-    boardStore.subscribe(state => {
+    onDestroy(boardStore.subscribe(state => {
         columns = state.columns;
         activeBoardName = state.activeBoard?.name ?? '';
-    });
+    }));
 
     let name = '';
     let mapsToStatus = '';

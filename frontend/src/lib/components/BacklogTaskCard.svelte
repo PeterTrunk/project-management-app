@@ -35,13 +35,13 @@
     $: selectedSprintId = task.sprintId ?? '';
 
 
-    projectStore.subscribe(state => {
+    onDestroy(projectStore.subscribe(state => {
         allLabels = state.labels;
-    });
+    }));
 
-    teamStore.subscribe(state => {
+    onDestroy(teamStore.subscribe(state => {
         members = state.members;
-    });
+    }));
 
     function handleSprintAssign() {
         if (selectedSprintId === '') {

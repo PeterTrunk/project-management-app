@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte';
     import { rankOf } from '../utils/projectRoles';
     import { type MemberResponse, type InviteLinkResponse, getInvitationsAsync, deleteInvitationAsync } from '../api/teamApi';
     import { authStore } from '../stores/authStore';
@@ -29,24 +30,24 @@
     let isConfirmOpen = false;
     let pendingDeleteToken = '';
 
-    authStore.subscribe(state => {
+    onDestroy(authStore.subscribe(state => {
         currentUserId = state.user?.userId ?? '';
-    });
+    }));
 
-    teamStore.subscribe(state => {
+    onDestroy(teamStore.subscribe(state => {
         members = state.members;
-    });
+    }));
 
     $: currentUserRole = members.find(m => m.userId === currentUserId)?.projectRole ?? '';
     $: canInvite = currentUserRole === 'Owner' || currentUserRole === 'Admin';
 
     let lastRefreshTrigger = 0;
-    teamStore.subscribe(state => {
+    onDestroy(teamStore.subscribe(state => {
         members = state.members;
         if (state.refreshTrigger > 0 && state.refreshTrigger !== lastRefreshTrigger) {
             lastRefreshTrigger = state.refreshTrigger;
         }
-    });
+    }));
     
     // Rendezés: Owner első, utána Admin, Member, Viewer ABC sorrendben.
     // A rangsor a közös helperből jön, nem beégetett listából: enélkül egy új szerepkör

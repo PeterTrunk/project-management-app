@@ -12,14 +12,14 @@
     import { Check, Copy } from 'lucide-svelte';
 
     let allLabels: LabelResponse[] = [];
-    projectStore.subscribe(state => {
+    onDestroy(projectStore.subscribe(state => {
         allLabels = state.labels;
-    });
+    }));
 
     let members: MemberResponse[] = [];
-    teamStore.subscribe(state => {
+    onDestroy(teamStore.subscribe(state => {
         members = state.members;
-    });
+    }));
 
     export let task: TaskResponse;
     export let onClick: (task: TaskResponse) => void = () => {};

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte';
     import { getActivitiesAsync, type ActivityResponse } from '../api/activityApi';
     import { activityStore } from '../stores/activityStore';
     import { toUtcIsoString, toLocalDateKey } from '../utils/dates';
@@ -24,9 +25,9 @@
     const PAGE_SIZE = 20;
     
     let liveActivities: ActivityResponse[] = [];
-    activityStore.subscribe(state => {
+    onDestroy(activityStore.subscribe(state => {
         liveActivities = state.liveActivities;
-    });
+    }));
 
     // Szűrő state-ek
     let filterEntityType = '';

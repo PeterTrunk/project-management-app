@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { onMount, onDestroy } from 'svelte';
     import { boardStore } from '../stores/boardStore';
     import { createBoardAsync } from '../api/boardApi';
     import type { BoardResponse } from '../api/boardApi';
@@ -27,10 +27,10 @@
     
     let boards: BoardResponse[];
     let currentDefaultBoard: BoardResponse | null = null;
-    boardStore.subscribe(state => {
+    onDestroy(boardStore.subscribe(state => {
         boards = state.boards;
         currentDefaultBoard = state.boards.find(b => b.isDefault) ?? null;
-    });
+    }));
     
     let name: string = '';
     let description: string = '';

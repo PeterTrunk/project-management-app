@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { onMount, onDestroy } from 'svelte';
     import { boardStore, setActiveBoard, setBoards } from '../stores/boardStore';
     import { updateBoardAsync, getBoardsAsync } from '../api/boardApi';
     import type { BoardResponse } from '../api/boardApi';
@@ -35,7 +35,7 @@
     let description = '';
     let isDefault = false;
 
-    boardStore.subscribe(state => {
+    onDestroy(boardStore.subscribe(state => {
         activeBoard = state.activeBoard;
         currentDefaultBoard = state.boards.find(b => b.isDefault) ?? null;
         // Csak akkor inicializáljuk ha még nem szerkesztett a user
@@ -44,7 +44,7 @@
             description = activeBoard.description ?? '';
             isDefault = activeBoard.isDefault;
         }
-    });
+    }));
 
 
     let error = '';

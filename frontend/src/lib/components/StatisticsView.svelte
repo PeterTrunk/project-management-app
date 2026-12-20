@@ -68,9 +68,9 @@
     let allSprints: SprintResponse[] = [];
 
     let boards: BoardResponse[] = [];
-    boardStore.subscribe(state => {
+    onDestroy(boardStore.subscribe(state => {
         boards = state.boards;
-    });
+    }));
 
     //Az adat kora és a frissítés időkorlátja. A statisztika nem élő adat (nem jön rá esemény),
     //ezért nem kérjük le minden visszatéréskor: a nézet megmondja, milyen régi, amit mutat.

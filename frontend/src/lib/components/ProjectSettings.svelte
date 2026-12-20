@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte';
     import type { ProjectResponse } from '../api/projectApi';
     import { projectStore } from '../../lib/stores/projectStore';
     import { updateProjectAsync, archiveProjectAsync, unarchiveProjectAsync, deleteProject } from '../../lib/api/projectApi'
@@ -30,13 +31,13 @@
     let integrations: IntegrationResponse[] = [];
     let isCreateIntegrationOpen = false;
 
-    integrationStore.subscribe(state => {
+    onDestroy(integrationStore.subscribe(state => {
         integrations = state.integrations;
-    });
+    }));
     
-    projectStore.subscribe(state => {
+    onDestroy(projectStore.subscribe(state => {
         labels = state.labels;
-    });
+    }));
     
     function requestDeleteLabel(labelId: string) {
         labelToDelete = labelId;
