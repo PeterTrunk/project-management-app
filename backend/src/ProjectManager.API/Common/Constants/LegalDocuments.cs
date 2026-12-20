@@ -15,10 +15,10 @@ namespace ProjectManager.API.Common.Constants
         /// így egy régi, gyorsítótárazott felület nem tud egy már nem látható szövegre
         /// hivatkozó elfogadást rögzíteni.
         /// </summary>
-        public const string CurrentVersion = "2026-09-09";
+        public const string CurrentVersion = "2026-12-21";
 
         /// <summary>A hatályos verzió hatálybalépésének napja (UTC).</summary>
         public static readonly DateTime CurrentVersionEffectiveFrom =
-            new(2026, 9, 9, 0, 0, 0, DateTimeKind.Utc);
+            new(2026, 12, 21, 0, 0, 0, DateTimeKind.Utc);
     }
 }
