@@ -280,6 +280,10 @@ namespace ProjectManager.API.Migrations
                     b.Property<int>("AttemptCount")
                         .HasColumnType("integer");
 
+                    b.Property<string>("BaseRef")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
                     b.Property<string>("BeforeSha")
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");

@@ -12,7 +12,10 @@ namespace ProjectManager.API.Services.GitBackfillService
     /// <param name="RepoFullName">A tárház azonosítója a szolgáltatónál (tulajdonos/tárház).</param>
     /// <param name="InstanceUrl">Saját telepítésű szolgáltató címe, vagy null a felhő esetén.</param>
     /// <param name="AccessToken">A hozzáférési token, vagy null: publikus tárházból anélkül is olvasható.</param>
-    /// <param name="BeforeSha">A push előtti állapot - a lekért intervallum kezdete (nem tartozik bele).</param>
+    /// <param name="BeforeSha">A push előtti állapot - a lekért intervallum kezdete (nem tartozik bele).
+    /// Új ág első pushánál nem commit, hanem az alapág neve: a compare végpont mindkettőt
+    /// elfogadja, és a visszaadott commitok azok, amelyek a végpontról elérhetők, a kezdetről
+    /// nem - vagyis az új ág saját commitjai, akkor is, ha az alapág azóta előrelépett.</param>
     /// <param name="AfterSha">A push utáni állapot - a lekért intervallum vége.</param>
     public sealed record GitFetchRequest(
         string RepoFullName,

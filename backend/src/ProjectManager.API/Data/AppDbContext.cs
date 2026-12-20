@@ -708,6 +708,10 @@ public class AppDbContext : DbContext
             entity.Property(b => b.AfterSha)
                   .HasMaxLength(40);
 
+            //Ághév: a git nem korlátozza a hosszát, a Ref mezővel egyezően 255
+            entity.Property(b => b.BaseRef)
+                  .HasMaxLength(255);
+
             entity.Property(b => b.State)
                   .HasMaxLength(16)
                   .IsRequired()

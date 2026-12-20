@@ -99,6 +99,22 @@ namespace ProjectManager.Tests.Services.GitWebhook
         }
 
         [Fact]
+        public void TryParsePush_ReadsTheDefaultBranchFromTheRepository()
+        {
+            var payload = """
+            {
+              "ref": "refs/heads/feature/uj",
+              "before": "0000000000000000000000000000000000000000",
+              "repository": { "full_name": "peter/pma", "default_branch": "main" },
+              "commits": []
+            }
+            """;
+
+            Assert.True(Sut.TryParsePush(Json(payload), out var result));
+            Assert.Equal("main", result.DefaultBranch);
+        }
+
+        [Fact]
         public void TryParsePush_MissingCommitArray_Fails()
         {
             Assert.False(Sut.TryParsePush(Json("""{ "ref": "refs/heads/main" }"""), out _));

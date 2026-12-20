@@ -142,6 +142,21 @@ namespace ProjectManager.Tests.Services.GitBackfill
             Assert.Contains("/projects/ceg%2Fcsapat%2Fpma/repository/compare", request.Url);
         }
 
+        /// <summary>
+        /// Új ág első pushánál a kezdet az alapág neve, és az ágnév perjelet is tartalmazhat.
+        /// Kódolás nélkül a perjel a lekérdezésben maradna, és egy "&amp;" más paramétert nyitna.
+        /// </summary>
+        [Fact]
+        public async Task ABranchNameAsTheStart_IsUrlEncoded()
+        {
+            var (sut, handler) = Create(StubHttpMessageHandler.Returning(Compare(1)));
+
+            await sut.FetchRangeAsync(new GitFetchRequest("peter/pma", null, null, "release/2026&x", After));
+
+            var request = Assert.Single(handler.Requests);
+            Assert.Contains("from=release%2F2026%26x&", request.Url);
+        }
+
         //A személyes hozzáférési token saját fejlécben utazik, nem Bearerként
         [Fact]
         public async Task WithAToken_SendsThePrivateTokenHeader()

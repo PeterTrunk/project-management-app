@@ -1,4 +1,5 @@
 using ProjectManager.API.Common.Constants;
+using ProjectManager.API.Services.GitWebhookService.Payloads;
 
 namespace ProjectManager.API.Model
 {
@@ -30,6 +31,17 @@ namespace ProjectManager.API.Model
         public string? AfterSha { get; set; }
 
         /// <summary>
+        /// Az ág, amelyhez képest a pótlás fut, ha a push új ágat hozott létre. Ilyenkor a
+        /// szolgáltató a BeforeSha helyére a csupa nulla azonosítót küldi, ami nem létező
+        /// commit, tehát nincs mihez képest lekérdezni. Az alapértelmezett ághoz képest viszont
+        /// van: az elágazási pont óta érkezett commitok pont az új ág saját commitjai.
+        ///
+        /// Üres, ha a push meglévő ágra érkezett, vagy ha maga az alapértelmezett ág jött létre
+        /// (a tárház első pusha) - ott nincs ág, amelyhez képest kérdezni lehetne.
+        /// </summary>
+        public string? BaseRef { get; set; }
+
+        /// <summary>
         /// Amennyit a szolgáltató a pushra ígért. GitLabnál a total_commits_count; GitHubnál
         /// nincs ilyen mező, ott a tömb felső határa a jelzés, tehát az érték null marad.
         /// </summary>
@@ -56,5 +68,13 @@ namespace ProjectManager.API.Model
         public DateTime? CompletedAt { get; set; }
 
         public Integration Integration { get; set; } = null!;
+
+        /// <summary>
+        /// A lekérdezett intervallum kezdete: a push előtti commit, új ágnál az alapág. Null, ha
+        /// nincs mihez képest lekérdezni. Az indíthatóság minden helyen ebből dől el, hogy a
+        /// felület gombja és a szerver ellenőrzése ne térhessen el egymástól.
+        /// </summary>
+        public string? ResolveCompareFrom() =>
+            GitShas.IsNull(BeforeSha) ? BaseRef : BeforeSha;
     }
 }
