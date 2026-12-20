@@ -6,8 +6,10 @@
     import type { LabelResponse } from '../api/labelApi';
     import { teamStore } from '../stores/teamStore';
     import type { MemberResponse } from '../api/teamApi';
+    import { notify } from '../stores/notificationStore';
+    import { onDestroy } from 'svelte';
 
-    import { Check } from 'lucide-svelte';
+    import { Check, Copy } from 'lucide-svelte';
 
     let allLabels: LabelResponse[] = [];
     projectStore.subscribe(state => {
@@ -37,6 +39,29 @@
         && (new Date(task.dueDate).getTime() - new Date().getTime()) < 1 * 24 * 60 * 60 * 1000; 
 
     $: isCompleted = task.completedAt != null;
+
+    //A kulcs másolása: a commit üzenetébe és a PR címébe kerül, ezért szükséges UX (git illesztés ebből dolgozik)
+    let copied = false;
+    let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+
+    async function copyTaskKey() {
+        try {
+            await navigator.clipboard.writeText(task.taskKey);
+        } catch {
+            //A vágólap nem biztonságos környezetben (http, nem localhost) 
+            //vagy megtagadott engedélynél nem érhető el
+            notify.error('Nem sikerült a vágólapra másolni!');
+            return;
+        }
+
+        copied = true;
+        notify.success(`${task.taskKey} a vágólapra másolva!`);
+
+        clearTimeout(copiedTimer);
+        copiedTimer = setTimeout(() => copied = false, 1500);
+    }
+
+    onDestroy(() => clearTimeout(copiedTimer));
 </script>
 
 <div 
@@ -50,7 +75,25 @@
     tabindex="0"
     >
     <div class="task-header">
-        <p class="task-key">{task.taskKey}</p>
+        <!-- A kulcson a hover esetében a helyén másológomb jelenik meg. 
+             A kattintás nem jut el a kártyáig, különben a másolás a TaskDetailsModal-t is megnyitná. -->
+        <div class="task-key-slot" class:copied>
+            <p class="task-key">{task.taskKey}</p>
+            <button
+                type="button"
+                class="copy-key-btn"
+                title="Kulcs másolása"
+                aria-label="{task.taskKey} másolása"
+                on:click|stopPropagation={copyTaskKey}
+                on:keydown|stopPropagation
+            >
+                {#if copied}
+                    <Check size={12} /> Másolva
+                {:else}
+                    <Copy size={12} /> Másolás
+                {/if}
+            </button>
+        </div>
         {#if task.priority === 'high' || task.priority === 'critical'}
             <span class="priority priority-{task.priority}">{task.priority}</span>
         {/if}
@@ -121,6 +164,71 @@
     .task-key {
         font-size: 0.75rem;
         color: var(--text-muted);
+    }
+
+    /* Kulcs másolása */
+    .task-key-slot {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    /* A gomb a kulcs helyén áll, alapból láthatatlanul és kattinthatatlanul. 
+       Nem display: none, mert úgy Tab-bal sem lehetne elérni. */
+    .copy-key-btn {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        opacity: 0;
+        pointer-events: none;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.1rem 0.35rem;
+        border: 1px solid var(--border-hover);
+        border-radius: 4px;
+        background: var(--bg-secondary);
+        color: var(--text-secondary);
+        font-size: 0.7rem;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+    .copy-key-btn:hover {
+        color: var(--text-primary);
+    }
+
+    .task-key-slot.copied .copy-key-btn {
+        color: var(--accent-green);
+        border-color: var(--accent-green);
+    }
+
+    /* A billentyűzetes fókusz megjeleníti, és a pipa a sikeres másolás után kint marad.
+       Nem :focus-within: kattintás után a gomb fókuszban marad, és a "Másolva" lejárta után
+       a gomb állna a kulcs helyén akkor is, ha az egér már elment. 
+       A :focus-visible csak billentyűzetes fókusznál teljesül, egérkattintásnál nem. */
+    .task-key-slot:has(.copy-key-btn:focus-visible) .copy-key-btn,
+    .task-key-slot.copied .copy-key-btn {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .task-key-slot:has(.copy-key-btn:focus-visible) .task-key,
+    .task-key-slot.copied .task-key {
+        visibility: hidden;
+    }
+
+    /* Egérrel a hover is. Érintőképernyőn nincs hover: ott a kulcsra koppintás a kártyát nyitja. */
+    @media (hover: hover) {
+        .task-key-slot:hover .copy-key-btn {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .task-key-slot:hover .task-key {
+            visibility: hidden;
+        }
     }
 
     .task-title {
