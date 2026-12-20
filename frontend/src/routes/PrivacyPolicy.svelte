@@ -22,8 +22,9 @@
     <p>
         Az adatkezelő neve:
         <span class:todo={isPlaceholder(LEGAL_CONTROLLER_NAME)}>{LEGAL_CONTROLLER_NAME}</span><br />
-        Levelezési cím:
-        <span class:todo={isPlaceholder(LEGAL_CONTROLLER_ADDRESS)}>{LEGAL_CONTROLLER_ADDRESS}</span><br />
+        {#if LEGAL_CONTROLLER_ADDRESS}
+            Levelezési cím: {LEGAL_CONTROLLER_ADDRESS}<br />
+        {/if}
         Kapcsolattartási e-mail cím:
         <span class:todo={isPlaceholder(LEGAL_CONTACT_EMAIL)}>{LEGAL_CONTACT_EMAIL}</span>
     </p>

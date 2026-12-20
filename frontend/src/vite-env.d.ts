@@ -33,7 +33,8 @@ interface ImportMetaEnv {
     readonly VITE_LEGAL_CONTROLLER_NAME: string;
 
     // Az adatkezelő levelezési címe.
-    readonly VITE_LEGAL_CONTROLLER_ADDRESS: string;
+    // Opcionális: üresen a tájékoztatóból a sor kimarad (a név és az e-mail kötelező).
+    readonly VITE_LEGAL_CONTROLLER_ADDRESS?: string;
 
     // Kapcsolattartási e-mail cím az érintetti kérésekhez.
     readonly VITE_LEGAL_CONTACT_EMAIL: string;

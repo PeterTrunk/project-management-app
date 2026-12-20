@@ -538,8 +538,9 @@ oka, hogy a végpont nem a leltár helyett, hanem csak utána következhet.
 A jogi dokumentumok olyan állításokat tartalmaznak, amelyeknek az indulás pillanatában
 **igaznak kell lenniük**. Ez a lista gyűjti össze, mi van még nyitva.
 
-- [ ] **A négy `VITE_LEGAL_*` környezeti változó beállítva az ÉLES környezetben**: adatkezelő
-      neve, levelezési címe, kapcsolattartási e-mail címe, tárhelyszolgáltató neve és címe.
+- [ ] **A három kötelező `VITE_LEGAL_*` környezeti változó beállítva az ÉLES környezetben**:
+      adatkezelő neve, kapcsolattartási e-mail címe, tárhelyszolgáltató neve és címe. A
+      levelezési cím (`VITE_LEGAL_CONTROLLER_ADDRESS`) opcionális: üresen a sor kimarad.
       Ha üresen maradnak, a dokumentumokban feltűnő `[KITÖLTENDŐ: ...]` helyőrző látszik.
       A változók leírása a `.env.example`-ben
 - [ ] **Ha a szolgáltatás Cloudflare (vagy más továbbító) mögött fut: `VITE_LEGAL_PROXY_PROVIDER`

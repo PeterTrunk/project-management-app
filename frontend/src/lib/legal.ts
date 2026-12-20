@@ -35,8 +35,13 @@ export function isPlaceholder(value: string): boolean {
 export const LEGAL_CONTROLLER_NAME = legalValue(
     import.meta.env.VITE_LEGAL_CONTROLLER_NAME, 'adatkezelő neve');
 
-export const LEGAL_CONTROLLER_ADDRESS = legalValue(
-    import.meta.env.VITE_LEGAL_CONTROLLER_ADDRESS, 'levelezési cím');
+/**
+ * Az adatkezelő levelezési címe, vagy null. Opcionális: a GDPR 13. cikk (1) a) pontja az
+ * adatkezelő kilétét és elérhetőségét kéri, amit a név és a kötelező e-mail cím megad. Hiányában
+ * a sor kimarad, nem helyőrző jelenik meg.
+ */
+export const LEGAL_CONTROLLER_ADDRESS: string | null =
+    import.meta.env.VITE_LEGAL_CONTROLLER_ADDRESS?.trim() || null;
 
 export const LEGAL_CONTACT_EMAIL = legalValue(
     import.meta.env.VITE_LEGAL_CONTACT_EMAIL, 'kapcsolattartási e-mail cím');
