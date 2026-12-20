@@ -32,15 +32,19 @@
 
     let searchQuery = '';
 
-    $: filteredAttachments = attachments.filter(a =>
-        a.fileName.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    $: query = searchQuery.trim().toLowerCase();
+    $: matches = (text: string) => text.toLowerCase().includes(query);
 
+    $: filteredAttachments = attachments.filter(a => matches(a.fileName));
+
+    //A feladat csatolmányai a feladat kulcsára és címére is kereshetők: ha a feladat illeszkedik,
+    //az összes csatolmánya látszik, különben csak a fájlnév szerint illeszkedők.
+    //A kulcs és a cím a csatolmány soráról jön, ezért ehhez nem kell külön lekérés.
     $: filteredTaskAttachments = taskAttachments.map(ta => ({
         ...ta,
-        attachments: ta.attachments.filter(a =>
-            a.fileName.toLowerCase().includes(searchQuery.toLowerCase())
-        )
+        attachments: matches(ta.taskKey) || matches(ta.taskTitle)
+            ? ta.attachments
+            : ta.attachments.filter(a => matches(a.fileName))
     })).filter(ta => ta.attachments.length > 0);
 
     async function handleFileUpload(e: Event) {
@@ -102,8 +106,9 @@
 
                 <input 
                     class="search-input-sm" 
-                    placeholder="Keresés..." 
-                    bind:value={searchQuery} 
+                    placeholder="Fájl, task kulcs, cím..."
+                    title="Keresés fájlnév, task kulcs vagy task cím alapján"
+                    bind:value={searchQuery}
                 />
             </div>
         </div>
