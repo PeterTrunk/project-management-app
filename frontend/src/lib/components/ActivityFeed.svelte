@@ -203,6 +203,9 @@
     }
 </script>
 
+<!-- A szűrősáv fix helyen áll, alatta csak a lista (és a "Több betöltése") görgetődik.
+     A magasságot a szülő korlátozza: a komponens annyit tölt ki, amennyit kap. -->
+<div class="activity-feed-root">
 <div class="filter-toolbar">
     <input
         type="text"
@@ -290,12 +293,28 @@
         {/if}
     {/if}
 </div>
+</div>
 
 <style>
+    .activity-feed-root {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        height: 100%;
+        min-height: 0;
+    }
+
+    /* A lista legalább ekkora: szűk helyen (sok csapattárs a csapat nézetben) se menjen össze
+       pár sorra. Fölötte a szülő által adott helyet tölti ki, és abban görget. */
     .activity-feed {
         display: flex;
         flex-direction: column;
         gap: 0.25rem;
+        flex: 1;
+        min-height: 220px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-hover) transparent;
     }
 
     .activity-list {
@@ -421,6 +440,7 @@
         gap: 0.5rem;
         flex-wrap: wrap;
         margin-bottom: 0.75rem;
+        flex-shrink: 0;
     }
 
     .filter-toolbar input[type="text"],

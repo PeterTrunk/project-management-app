@@ -229,13 +229,20 @@
         gap: 0.5rem;
     }
 
+    /* Kitölti a tagok alatti helyet, és a feed a saját listáját görgeti, a szűrősáv fent marad.
+       A minimum magasság hosszú taglistánál érvényes: ilyenkor az oldal görget, és a feed
+       legalább ekkora ablakot kap (a lista saját minimuma az ActivityFeed-ben van). */
     .activity-section {
         padding: 1rem;
         border-top: 1px solid var(--border);
-        flex: 1;
+        flex: 1 1 0;
+        min-height: 400px;
+        display: flex;
+        flex-direction: column;
     }
 
     .activity-section h3 {
+        flex-shrink: 0;
         display: flex;
         align-items: center;
         gap: 0.4rem;
