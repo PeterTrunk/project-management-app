@@ -250,7 +250,10 @@ services:
       - "traefik.http.services.api.loadbalancer.healthcheck.interval=10s"
       - "traefik.http.services.api.loadbalancer.healthcheck.timeout=3s"
       - "traefik.http.middlewares.api-ws.headers.customRequestHeaders.X-Forwarded-Proto=https"
-      - "traefik.http.middlewares.api-security.headers.stsSeconds=300"
+      # HSTS: 6 honap (15552000 s). Elesben a Cloudflare a sajat HSTS-fejlecevel felulirja ezt,
+      # es annak ajanlott erteke 6 honap: a ket szint igy egyezik. Nincs includeSubDomains/preload:
+      # a fejlec pontosan erre a hosztra hat (a preloadhoz gyokerdomain kellene, az nincs).
+      - "traefik.http.middlewares.api-security.headers.stsSeconds=15552000"
       - "traefik.http.middlewares.api-security.headers.contentTypeNosniff=true"
       - "traefik.http.middlewares.api-security.headers.frameDeny=true"
       - "traefik.http.middlewares.api-security.headers.referrerPolicy=strict-origin-when-cross-origin"
@@ -299,7 +302,8 @@ services:
       - "traefik.http.middlewares.frontend-https-redirect.redirectscheme.permanent=true"
       - "traefik.http.middlewares.frontend-security.headers.frameDeny=true"
       - "traefik.http.middlewares.frontend-security.headers.referrerPolicy=strict-origin-when-cross-origin"
-      - "traefik.http.middlewares.frontend-security.headers.stsSeconds=300"
+      # HSTS: 6 honap, ugyanaz, mint az API-nal (lasd ott).
+      - "traefik.http.middlewares.frontend-security.headers.stsSeconds=15552000"
       - "traefik.http.middlewares.frontend-security.headers.contentTypeNosniff=true"
       - "traefik.http.middlewares.frontend-security.headers.customResponseHeaders.Cross-Origin-Resource-Policy=same-origin"
       - "traefik.http.routers.frontend.middlewares=frontend-security"
