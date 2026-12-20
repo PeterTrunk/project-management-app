@@ -43,3 +43,35 @@ export const LEGAL_CONTACT_EMAIL = legalValue(
 
 export const LEGAL_HOSTING_PROVIDER = legalValue(
     import.meta.env.VITE_LEGAL_HOSTING_PROVIDER, 'tárhelyszolgáltató neve és címe');
+
+/**
+ * A kéréseket a szolgáltatás előtt továbbító szolgáltató (például Cloudflare), vagy null.
+ *
+ * A tárhelyszolgáltatóval ellentétben OPCIONÁLIS: telepítésfüggő, és egy közvetlenül
+ * elérhető telepítésben nincs ilyen. Ezért hiányában nem helyőrző jelenik meg, hanem a sor
+ * kimarad - és vele együtt a tájékoztató EGT-n kívüli áthaladásra vonatkozó mondata is.
+ */
+export const LEGAL_PROXY_PROVIDER: string | null =
+    import.meta.env.VITE_LEGAL_PROXY_PROVIDER?.trim() || null;
+
+/**
+ * A biztonsági mentéseket tároló külső szolgáltató (például Backblaze B2), vagy null.
+ *
+ * A mentés nem az alkalmazás része, hanem az üzemeltetésé (a telepítő platform készíti), ezért
+ * a szolgáltatója telepítésfüggő. Hiányában a sor kimarad az adatfeldolgozók közül; a mentés
+ * TÉNYE és megőrzési ideje viszont a tájékoztatóban marad, mert az üzemeltetési ígéret.
+ */
+export const LEGAL_BACKUP_PROVIDER: string | null =
+    import.meta.env.VITE_LEGAL_BACKUP_PROVIDER?.trim() || null;
+
+/** A mentések helye. Csak megadott szolgáltató mellett kötelező, akkor helyőrző jelzi a hiányát. */
+export const LEGAL_BACKUP_LOCATION = legalValue(
+    import.meta.env.VITE_LEGAL_BACKUP_LOCATION, 'a mentések helye');
+
+/**
+ * A mentés szolgáltatójára vonatkozó megjegyzés (kulcskezelés, anyavállalat, adatfeldolgozói
+ * szerződés), vagy null. Szolgáltatófüggő állítás, amely nem általánosítható - ezért a telepítés
+ * adja meg, és csak megadott szolgáltató mellett jelenik meg.
+ */
+export const LEGAL_BACKUP_NOTE: string | null =
+    import.meta.env.VITE_LEGAL_BACKUP_NOTE?.trim() || null;

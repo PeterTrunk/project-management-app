@@ -40,6 +40,16 @@ interface ImportMetaEnv {
 
     // A tárhelyszolgáltató neve és címe, az adatfeldolgozók táblájához.
     readonly VITE_LEGAL_HOSTING_PROVIDER: string;
+
+    // A kéréseket továbbító szolgáltató neve (például Cloudflare). Opcionális: üresen a
+    // tájékoztató adatfeldolgozói táblájából a sor kimarad.
+    readonly VITE_LEGAL_PROXY_PROVIDER?: string;
+
+    // A biztonsági mentéseket tároló szolgáltató (például Backblaze B2), a mentések helye, és a
+    // szolgáltatóra vonatkozó megjegyzés. Opcionálisak: szolgáltató nélkül a sor kimarad.
+    readonly VITE_LEGAL_BACKUP_PROVIDER?: string;
+    readonly VITE_LEGAL_BACKUP_LOCATION?: string;
+    readonly VITE_LEGAL_BACKUP_NOTE?: string;
 }
 
 interface ImportMeta {

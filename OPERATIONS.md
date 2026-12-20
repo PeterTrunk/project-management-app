@@ -542,6 +542,24 @@ A jogi dokumentumok olyan állításokat tartalmaznak, amelyeknek az indulás pi
       neve, levelezési címe, kapcsolattartási e-mail címe, tárhelyszolgáltató neve és címe.
       Ha üresen maradnak, a dokumentumokban feltűnő `[KITÖLTENDŐ: ...]` helyőrző látszik.
       A változók leírása a `.env.example`-ben
+- [ ] **Ha a szolgáltatás Cloudflare (vagy más továbbító) mögött fut: `VITE_LEGAL_PROXY_PROVIDER`
+      beállítva** (például `Cloudflare`), és a frontend image újraépítve. Ettől kerül be a
+      tájékoztató adatfeldolgozói táblájába, és a „harmadik országba nem kerül adat” mondat
+      helyett az EGT-n kívüli áthaladást mondja ki. Két döntés tartozik hozzá: (1) a
+      továbbító adatfeldolgozói feltételeinek (DPA) ellenőrzése, és ha kell, a továbbítás
+      jogalapjának a tájékoztatóba írása; (2) mivel ez érdemi változás a közzétett
+      tájékoztatóban, kell-e új dokumentumverzió (`LEGAL_VERSION` és a backend seed)
+- [ ] **Ha van külső mentés: a három `VITE_LEGAL_BACKUP_*` változó beállítva**, és a frontend
+      image újraépítve. Nélkülük a mentés szolgáltatója kimarad a tájékoztató adatfeldolgozói
+      táblájából. A jelenlegi (Backblaze B2) telepítés értékei, amelyekkel a tájékoztató szövege
+      a változók bevezetése előttivel egyezik:
+      - `VITE_LEGAL_BACKUP_PROVIDER=Backblaze B2`
+      - `VITE_LEGAL_BACKUP_LOCATION=Európai Unió`
+      - `VITE_LEGAL_BACKUP_NOTE=A biztonsági mentések titkosítva tárolódnak, a tárhelyszolgáltató által kezelt kulcsokkal. A mentéseket tároló szolgáltató anyavállalata az Egyesült Államokban működik. Az adat maga az Európai Unióban marad, és a szolgáltatóval adatfeldolgozói szerződés van érvényben, amely a szükséges garanciákat tartalmazza.`
+
+      Másik szolgáltatónál a megjegyzést annak a feltételei szerint kell megírni. Ha a mentés
+      helye az EGT-n kívül van, a tájékoztató „az adatokat tároló szolgáltatók az EGT-n belül
+      tárolnak” mondata nem igaz, és a szöveget módosítani kell
 - [x] ~~**A NAIH elérhetőségei ellenőrizve.**~~ Egyeznek a naih.hu-val: 1055 Budapest,
       Falk Miksa utca 9-11.; postacím 1363 Budapest, Pf.: 9.; ugyfelszolgalat@naih.hu
 - [x] ~~**A Backblaze adatfeldolgozói szerződése (DPA).**~~ Nincs teendő: a Backblaze a DPA-t

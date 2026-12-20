@@ -5,6 +5,10 @@
         LEGAL_CONTROLLER_ADDRESS,
         LEGAL_CONTACT_EMAIL,
         LEGAL_HOSTING_PROVIDER,
+        LEGAL_PROXY_PROVIDER,
+        LEGAL_BACKUP_PROVIDER,
+        LEGAL_BACKUP_LOCATION,
+        LEGAL_BACKUP_NOTE,
         isPlaceholder
     } from '../lib/legal';
 </script>
@@ -191,26 +195,47 @@
                 </td>
                 <td>Írország</td>
             </tr>
-            <tr>
-                <td>Backblaze B2</td>
-                <td>Titkosított biztonsági mentések tárolása</td>
-                <td>Európai Unió</td>
-            </tr>
+            {#if LEGAL_BACKUP_PROVIDER}
+                <tr>
+                    <td>{LEGAL_BACKUP_PROVIDER}</td>
+                    <td>Titkosított biztonsági mentések tárolása</td>
+                    <td>
+                        <span class:todo={isPlaceholder(LEGAL_BACKUP_LOCATION)}>{LEGAL_BACKUP_LOCATION}</span>
+                    </td>
+                </tr>
+            {/if}
+            {#if LEGAL_PROXY_PROVIDER}
+                <tr>
+                    <td>{LEGAL_PROXY_PROVIDER}</td>
+                    <td>
+                        A kérések továbbítása és védelme a szolgáltatás előtt (a kapcsolat IP-címe
+                        és a kérés tartalma áthalad rajta, de nem tárolja az adatbázis tartalmát)
+                    </td>
+                    <td>globális hálózat</td>
+                </tr>
+            {/if}
         </tbody>
     </table>
 
     <p>
-        Minden felsorolt szolgáltató az <strong>Európai Gazdasági Térségen belül</strong> tárolja
-        az adatokat, ezért harmadik országba történő adattovábbításra nem kerül sor. A biztonsági
-        mentések <strong>titkosítva tárolódnak</strong>, a tárhelyszolgáltató által kezelt
-        kulcsokkal, a kapcsolat pedig minden esetben titkosított.
+        {#if LEGAL_PROXY_PROVIDER}
+            Az adatokat <strong>tároló</strong> szolgáltatók az
+            <strong>Európai Gazdasági Térségen belül</strong> tárolják az adatokat. A kéréseket
+            továbbító szolgáltató ({LEGAL_PROXY_PROVIDER}) ezzel szemben globális hálózaton
+            működik: a kérések, köztük az IP-cím, az Európai Gazdasági Térségen kívüli
+            csomópontokon is áthaladhatnak.
+        {:else}
+            Minden felsorolt szolgáltató az <strong>Európai Gazdasági Térségen belül</strong> tárolja
+            az adatokat, ezért harmadik országba történő adattovábbításra nem kerül sor.
+        {/if}
+        A kapcsolat minden esetben titkosított.
     </p>
 
-    <p>
-        A mentéseket tároló szolgáltató anyavállalata az Egyesült Államokban működik. Az adat
-        maga az Európai Unióban marad, és a szolgáltatóval adatfeldolgozói szerződés van
-        érvényben, amely a szükséges garanciákat tartalmazza.
-    </p>
+    <!-- A mentés szolgáltatójára vonatkozó megjegyzés (kulcskezelés, anyavállalat, szerződés)
+         szolgáltatófüggő, ezért nem általánosítható: a telepítés adja meg. -->
+    {#if LEGAL_BACKUP_PROVIDER && LEGAL_BACKUP_NOTE}
+        <p>{LEGAL_BACKUP_NOTE}</p>
+    {/if}
 
     <h2>5. Meddig őrizzük az adatokat</h2>
 
