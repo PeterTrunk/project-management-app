@@ -10,7 +10,7 @@
     import { setTasks, taskStore, setActiveTask } from '../stores/taskStore';
     import { projectStore } from '../stores/projectStore';
     import { signalRService } from '../services/signalRService';
-    import { onMount } from 'svelte';
+    import { onMount, onDestroy } from 'svelte';
     import { reorderColumnsAsync } from '../api/columnApi';
     import { dndzone } from 'svelte-dnd-action';
     import { sprintStore } from '../stores/sprintStore';
@@ -114,14 +114,14 @@
 
     // Labels és members a szűrőkhöz
     let allLabels: LabelResponse[] = [];
-    projectStore.subscribe(state => {
+    onDestroy(projectStore.subscribe(state => {
         allLabels = state.labels;
-    });
+    }));
 
     let members: MemberResponse[] = [];
-    teamStore.subscribe(state => {
+    onDestroy(teamStore.subscribe(state => {
         members = state.members;
-    });
+    }));
     
     $: {
         columns; //columns változásra is reagáljon
@@ -205,7 +205,7 @@
     }
     
     // store figyelése
-    sprintStore.subscribe(state => {
+    onDestroy(sprintStore.subscribe(state => {
         sprints = state.sprints;
         const newActiveSprint = state.activeSprint;
         
@@ -215,25 +215,25 @@
         } else {
             activeSprint = newActiveSprint;
         }
-    });
+    }));
 
     let currentUserId = '';
-    authStore.subscribe(state => {
+    onDestroy(authStore.subscribe(state => {
         currentUserId = state.user?.userId ?? '';
-    });
+    }));
 
     let activeProjectId = '';
-    projectStore.subscribe(state => {
+    onDestroy(projectStore.subscribe(state => {
         activeProjectId = state.activeProject?.id ?? '';
-    });
+    }));
 
     let isDragging = false;
-    taskStore.subscribe(state => {
+    onDestroy(taskStore.subscribe(state => {
         tasks = state.tasks;
         //if (!isDragging) {
         //    distributeTasks(tasks);
         //}
-    });
+    }));
 
     //DND action
     let isReordering = false;
@@ -246,13 +246,13 @@
         isDropdownOpen = !isDropdownOpen;
     }
 
-    boardStore.subscribe(state => {
+    onDestroy(boardStore.subscribe(state => {
         boards = state.boards;
         activeBoard = state.activeBoard;
         if (!isDraggingColumns) {
             columns = state.columns;
         }
-    });
+    }));
 
     async function handleColumnFinalize(e: CustomEvent) {
         columns = e.detail.items;
@@ -405,33 +405,45 @@
             />
         </div>
 
-        <select class="filter-select" bind:value={filterAssigneeId}>
-            <option value="">Összes assignee</option>
-            {#each $teamStore.members as member}
-                <option value={member.userId}>{member.displayName}</option>
-            {/each}
-        </select>
+        <div class="select-wrapper">
+            <Funnel size={13} class="select-icon" />
+            <select class="filter-select" bind:value={filterAssigneeId}>
+                <option value="">Összes assignee</option>
+                {#each $teamStore.members as member}
+                    <option value={member.userId}>{member.displayName}</option>
+                {/each}
+            </select>
+        </div>
 
-        <select class="filter-select" bind:value={filterPriority}>
-            <option value="">Összes prioritás</option>
-            <option value="low">Alacsony</option>
-            <option value="medium">Közepes</option>
-            <option value="high">Magas</option>
-            <option value="critical">Kritikus</option>
-        </select>
+        <div class="select-wrapper">
+            <Funnel size={13} class="select-icon" />
+            <select class="filter-select" bind:value={filterPriority}>
+                <option value="">Összes prioritás</option>
+                <option value="low">Alacsony</option>
+                <option value="medium">Közepes</option>
+                <option value="high">Magas</option>
+                <option value="critical">Kritikus</option>
+            </select>
+        </div>
 
-        <select class="filter-select" bind:value={filterLabelId}>
-            <option value="">Összes label</option>
-            {#each allLabels as label}
-                <option value={label.id}>{label.name}</option>
-            {/each}
-        </select>
+        <div class="select-wrapper">
+            <Funnel size={13} class="select-icon" />
+            <select class="filter-select" bind:value={filterLabelId}>
+                <option value="">Összes label</option>
+                {#each allLabels as label}
+                    <option value={label.id}>{label.name}</option>
+                {/each}
+            </select>
+        </div>
 
-        <select class="filter-select" bind:value={filterDue}>
-            <option value="">Minden határidő</option>
-            <option value="overdue">Lejárt</option>
-            <option value="due-soon">Hamarosan lejár</option>
-        </select>
+        <div class="select-wrapper">
+            <Funnel size={13} class="select-icon" />
+            <select class="filter-select" bind:value={filterDue}>
+                <option value="">Minden határidő</option>
+                <option value="overdue">Lejárt</option>
+                <option value="due-soon">Hamarosan lejár</option>
+            </select>
+        </div>
 
         {#if hasActiveFilter}
             <button class="clear-btn" on:click={clearFilters}>
@@ -442,7 +454,7 @@
 {/if}
 
 <div class="board-container" class:no-vertical-scroll={isReordering}>
-    <h1>{activeBoard?.name}</h1>
+    <h1 class="board-title">{activeBoard?.name}</h1>
     <div class="columns-container"
         use:dndzone={{
             items: visibleColumns,
@@ -547,13 +559,25 @@
         padding: 1rem;
     }
 
+    /* A széthúzott oszlopsor fölött középen. Sok oszlopnál a görgetés előtti látható rész
+       közepén áll, mert a cím blokkja a tároló szélességét veszi fel, nem a görgethető tartalomét. */
+    .board-title {
+        text-align: center;
+        overflow-wrap: break-word;
+    }
+
     .board-container.no-vertical-scroll {
         overflow-y: hidden;
     }
 
+    /* Az oszlopok szélessége rögzített (ColumnCard), ezért nem az oszlopok nőnek, hanem a
+       köztük lévő hely: kevés oszlopnál egyenletesen kitöltik a sort. A gap a legkisebb köz -
+       sok oszlopnál a min-content miatt a tároló a tartalommal együtt nő, a szabad hely nulla,
+       tehát az oszlopok ezzel a közzel állnak, és a tábla oldalra görgethető marad. */
     .columns-container {
         display: flex;
         gap: 1rem;
+        justify-content: space-evenly;
         align-items: flex-start;
         height: 100%;
         min-width: min-content;
@@ -699,12 +723,27 @@
         border-color: var(--accent-blue);
     }
 
+    /* A natív select-be nem tehető ikon, ezért a kereső mintájára a wrapper rajzolja rá.
+       A pointer-events: none miatt az ikonra kattintás is a legördülőt nyitja. */
+    .select-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .select-wrapper :global(.select-icon) {
+        position: absolute;
+        left: 0.5rem;
+        color: var(--text-muted);
+        pointer-events: none;
+    }
+
     .filter-select {
         background: var(--bg-hover);
         border: 1px solid var(--border-hover);
         border-radius: 6px;
         color: var(--text-secondary);
-        padding: 0.3rem 0.5rem;
+        padding: 0.3rem 0.5rem 0.3rem 1.6rem;
         font-size: 0.85rem;
         cursor: pointer;
     }

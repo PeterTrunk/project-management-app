@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte';
     import { requireRowVersion } from '../api/concurrency';
     import { sprintStore, setSprints } from '../stores/sprintStore';
     import { getSprintsAsync, type SprintResponse } from '../api/sprintApi';
@@ -42,14 +43,14 @@
     let completedCollapsed = true;
     let completedSprintsLoaded = false;
     
-    taskStore.subscribe(state => {
+    onDestroy(taskStore.subscribe(state => {
         allTasks = state.tasks;
-    });
+    }));
 
-    sprintStore.subscribe(state => {
+    onDestroy(sprintStore.subscribe(state => {
         sprints = state.sprints;
         activeSprint = state.activeSprint;
-    });
+    }));
 
     async function handleActivateSprint(sprintId: string) {
         const sprintTasks = allTasks.filter(t => t.sprintId === sprintId);

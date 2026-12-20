@@ -34,6 +34,27 @@ namespace ProjectManager.API.Middleware
 
                 await WriteErrorAsync(context, ex.StatusCode, ex.Message);
             }
+            catch (BadHttpRequestException ex)
+            {
+                //A kliens hibája, nem a szerveré: 
+                //a Kestrel a [RequestSizeLimit] túllépésekor a törzs beolvasása közben dobja,
+                //a saját státuszkódjával (413). 
+                //500-ként a webhook-szolgáltatók átmeneti hibának vennék, újrapróbálnák, 
+                //és ismétlődve letiltanák a webhookot. 
+                //Az eredeti üzenet nem megy ki, csak a naplóba.
+                _logger.LogWarning(
+                    "Hibás kérés | Method: {Method} | Path: {Path} | Status: {StatusCode} | Message: {Message}",
+                    context.Request.Method,
+                    context.Request.Path,
+                    ex.StatusCode,
+                    ex.Message);
+
+                var message = ex.StatusCode == StatusCodes.Status413PayloadTooLarge
+                    ? "A kérés törzse túl nagy!"
+                    : "Hibás kérés!";
+
+                await WriteErrorAsync(context, ex.StatusCode, message);
+            }
             catch (Exception ex)
             {
                 //Minden más: a részletek CSAK a naplóba mennek. Az ex.Message ilyenkor EF Core / Npgsql / tárolókliens belső szövege lehet,

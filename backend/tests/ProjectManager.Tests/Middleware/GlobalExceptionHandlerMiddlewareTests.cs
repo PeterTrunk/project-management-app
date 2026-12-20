@@ -99,6 +99,24 @@ namespace ProjectManager.Tests.Middleware
             Assert.Single(doc.RootElement.EnumerateObject());
         }
 
+        //A kliens hibás kérése (például a törzs mérete túllépi a [RequestSizeLimit]-et)
+
+        [Theory]
+        [InlineData(StatusCodes.Status413PayloadTooLarge, "A kérés törzse túl nagy!")]
+        [InlineData(StatusCodes.Status400BadRequest, "Hibás kérés!")]
+        public async Task BadHttpRequest_WritesItsOwnStatusAndAFixedMessage(int status, string expectedMessage)
+        {
+            var ex = new BadHttpRequestException(
+                "Request body too large. The max request body size is 5000000 bytes.", status);
+            using var body = new MemoryStream();
+            var context = CreateContext(body);
+
+            await CreateSutThrowing(ex).InvokeAsync(context);
+
+            Assert.Equal(status, context.Response.StatusCode);
+            Assert.Equal(expectedMessage, ReadErrorField(body));
+        }
+
         //Kezeletlen kivételek
 
         public static TheoryData<Exception> LeakyExceptions => new()

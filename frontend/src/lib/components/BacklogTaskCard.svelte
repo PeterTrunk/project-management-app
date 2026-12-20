@@ -35,13 +35,13 @@
     $: selectedSprintId = task.sprintId ?? '';
 
 
-    projectStore.subscribe(state => {
+    onDestroy(projectStore.subscribe(state => {
         allLabels = state.labels;
-    });
+    }));
 
-    teamStore.subscribe(state => {
+    onDestroy(teamStore.subscribe(state => {
         members = state.members;
-    });
+    }));
 
     function handleSprintAssign() {
         if (selectedSprintId === '') {
@@ -185,7 +185,12 @@
                 {#if isCompleted}
                     <span class="completed-badge"><Check size={12} /> Kész</span>
                 {/if}
-                <TaskGitBadges taskId={task.id} {isCompleted} isClosed={task.closedAt != null} />
+                <TaskGitBadges
+                    taskId={task.id}
+                    {isCompleted}
+                    isClosed={task.closedAt != null}
+                    isInProjectBacklog={task.sprintId == null} 
+                />
             </div>
         </div>
     </div>

@@ -53,8 +53,12 @@ namespace ProjectManager.API.Services.GitBackfillService
             //A straight=true a két állapot KÖZVETLEN összehasonlítása. Enélkül a szolgáltató a
             //közös őstől (merge base) számol, és a push során érkezett commitok helyett egy
             //másik halmazt adna vissza.
+            //
+            //Új ág első pushánál a kezdet az alapág NEVE, nem commit. Kódolva utazik, mert az
+            //ágnév perjelet is tartalmazhat; egy commit-azonosítón a kódolás nem változtat.
+            var from = Uri.EscapeDataString(request.BeforeSha);
             var url = $"{root}/projects/{projectPath}/repository/compare" +
-                      $"?from={request.BeforeSha}&to={request.AfterSha}&straight=true";
+                      $"?from={from}&to={request.AfterSha}&straight=true";
 
             using var message = new HttpRequestMessage(HttpMethod.Get, url);
 

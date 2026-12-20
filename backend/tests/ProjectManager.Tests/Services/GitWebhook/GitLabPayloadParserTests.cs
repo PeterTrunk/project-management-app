@@ -88,6 +88,32 @@ namespace ProjectManager.Tests.Services.GitWebhook
             Assert.Equal(new DateTime(2026, 9, 16, 12, 27, 31, DateTimeKind.Utc), commit.CommittedAt);
         }
 
+        //Új ág első pushánál a pótlás ehhez az ághoz képest kérdez
+        [Fact]
+        public void TryParsePush_ReadsTheDefaultBranchFromTheProject()
+        {
+            var payload = """
+            {
+              "object_kind": "push",
+              "ref": "refs/heads/feature/uj",
+              "before": "0000000000000000000000000000000000000000",
+              "project": { "path_with_namespace": "peter/pma", "default_branch": "main" },
+              "commits": [],
+              "total_commits_count": 0
+            }
+            """;
+
+            Assert.True(Sut.TryParsePush(Json(payload), out var result));
+            Assert.Equal("main", result.DefaultBranch);
+        }
+
+        [Fact]
+        public void TryParsePush_WithoutADefaultBranch_LeavesItEmpty()
+        {
+            Assert.True(Sut.TryParsePush(Json(PushPayload), out var result));
+            Assert.Null(result.DefaultBranch);
+        }
+
         //A címke-push külön object_kind, de a "Tag Push Hook" fejléc már kiszűri.
         //Az object_kind a második zár:
         //a fejléc a kérés küldőjétől jön, az object_kind viszont magából a payloadból, amit az aláírás hitelesít.

@@ -3,7 +3,8 @@ import { get } from 'svelte/store';
 import type { CommitBackfillResponse } from '../api/gitBackfillApi';
 import {
     backfillStore, setBackfills, clearBackfills, handleBackfillUpdated,
-    describeBackfill, describeGap, openBackfillCount, backfillBadgeClass
+    describeBackfill, describeGap, openBackfillCount, backfillBadgeClass,
+    failedBackfillCount, sortBackfills
 } from './backfillStore';
 
 /**
@@ -226,5 +227,61 @@ describe('backfillBadgeClass', () => {
         expect(backfillBadgeClass('failed')).toBe('badge-red');
         expect(backfillBadgeClass('pending')).toBe('badge-blue');
         expect(backfillBadgeClass('running')).toBe('badge-blue');
+    });
+});
+
+describe('failedBackfillCount', () => {
+    it('a sikertelen és a részleges sort számolja, a többit nem', () => {
+        expect(failedBackfillCount([
+            row({ id: 'a', state: 'Failed' }),
+            row({ id: 'b', state: 'Partial' }),
+            row({ id: 'c', state: 'Pending' }),
+            row({ id: 'd', state: 'InProgress', canRun: false }),
+            row({ id: 'e', state: 'Completed' })
+        ])).toBe(2);
+    });
+});
+
+describe('sortBackfills', () => {
+    const ids = (rows: CommitBackfillResponse[]) => sortBackfills(rows).map(r => r.id);
+
+    it('elöl a hibák, utána a pótlandók, a futók, végül a sikeresek', () => {
+        expect(ids([
+            row({ id: 'done', state: 'Completed' }),
+            row({ id: 'running', state: 'InProgress', canRun: false }),
+            row({ id: 'pending', state: 'Pending' }),
+            row({ id: 'partial', state: 'Partial' }),
+            row({ id: 'failed', state: 'Failed' })
+        ])).toEqual(['failed', 'partial', 'pending', 'running', 'done']);
+    });
+
+    //A megszakadt futás teendő, nem futó sor: a pótlandók közé kerül
+    it('a megszakadt futás a pótlandók között áll', () => {
+        expect(ids([
+            row({ id: 'running', state: 'InProgress', canRun: false }),
+            row({ id: 'stale', state: 'InProgress', canRun: true })
+        ])).toEqual(['stale', 'running']);
+    });
+
+    it('azonos állapoton belül repó és ág szerint ABC-ben', () => {
+        expect(ids([
+            row({ id: 'c', state: 'Completed', repoFullName: 'peter/web', ref: 'refs/heads/main' }),
+            row({ id: 'b', state: 'Completed', repoFullName: 'peter/pma', ref: 'refs/heads/main' }),
+            row({ id: 'a', state: 'Completed', repoFullName: 'peter/pma', ref: 'refs/heads/feature' })
+        ])).toEqual(['a', 'b', 'c']);
+    });
+
+    it('ugyanazon az ágon a frissebb push áll elöl', () => {
+        expect(ids([
+            row({ id: 'old', createdAt: '2026-11-01T10:00:00Z' }),
+            row({ id: 'new', createdAt: '2026-11-20T10:00:00Z' })
+        ])).toEqual(['new', 'old']);
+    });
+
+    it('a bemenetet nem rendezi át', () => {
+        const input = [row({ id: 'done', state: 'Completed' }), row({ id: 'failed', state: 'Failed' })];
+        sortBackfills(input);
+
+        expect(input.map(r => r.id)).toEqual(['done', 'failed']);
     });
 });

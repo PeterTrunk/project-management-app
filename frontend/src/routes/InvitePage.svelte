@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { onMount, onDestroy } from 'svelte';
     import { push } from 'svelte-spa-router';
     import { joinProjectAsync } from '../lib/api/teamApi';
     import { authStore } from '../lib/stores/authStore';
@@ -15,9 +15,9 @@
     let success = false;
     let isAuthenticated = false;
 
-    authStore.subscribe(state => {
+    onDestroy(authStore.subscribe(state => {
         isAuthenticated = state.isAuthenticated;
-    });
+    }));
 
     onMount(async () => {
         if (!isAuthenticated) {

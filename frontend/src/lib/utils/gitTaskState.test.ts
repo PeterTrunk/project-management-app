@@ -253,4 +253,55 @@ describe('detectGitContradictions', () => {
 
         expect(result).toHaveLength(0);
     });
+
+    //Backlogban lévő feladat git munkával: valaki már dolgozik vagy dolgozott rajta
+    describe('projekt backlog', () => {
+        const backlog = (over: Partial<Parameters<typeof detectGitContradictions>[0]> = {}) =>
+            detectGitContradictions({
+                isCompleted: false,
+                isClosed: false,
+                isInProjectBacklog: true,
+                commits: [],
+                prs: [],
+                ...over
+            });
+
+        it('git munka nélkül nem jelez', () => {
+            expect(backlog()).toHaveLength(0);
+        });
+
+        it('commit esetén jelez, és a felirat megnevezi, mi van', () => {
+            const result = backlog({ commits: [commit()] });
+
+            expect(result.map(c => c.code)).toEqual(['gitWorkInBacklog']);
+            expect(result[0].label).toBe('Backlogban, de van commit');
+            expect(result[0].uncertain).toBe(false);
+        });
+
+        it('csak PR esetén is jelez, a lezárt PR is munka', () => {
+            expect(backlog({ prs: [pr({ state: 'closed' })] })[0].label)
+                .toBe('Backlogban, de van PR');
+        });
+
+        it('commit és PR együtt', () => {
+            expect(backlog({ commits: [commit()], prs: [pr()] })[0].label)
+                .toBe('Backlogban, de van commit és PR');
+        });
+
+        it('összeolvadt PR-nél ez áll elöl, a nyitott feladat jelzése mögötte', () => {
+            const result = backlog({ commits: [commit()], prs: [pr({ state: 'merged' })] });
+
+            expect(result.map(c => c.code)).toEqual(['gitWorkInBacklog', 'mergedPrOnOpenTask']);
+        });
+
+        it('sprintben lévő feladaton nem jelez', () => {
+            expect(backlog({ isInProjectBacklog: false, commits: [commit()] })).toHaveLength(0);
+        });
+
+        it('kész vagy lezárt feladaton nem jelez', () => {
+            expect(backlog({ isCompleted: true, commits: [commit()] })
+                .some(c => c.code === 'gitWorkInBacklog')).toBe(false);
+            expect(backlog({ isClosed: true, commits: [commit()] })).toHaveLength(0);
+        });
+    });
 });

@@ -37,6 +37,9 @@
     /// <param name="BeforeSha">A push előtti állapot azonosítója - a pótló hívás paramétere.</param>
     /// <param name="AfterSha">A push utáni állapot azonosítója - a pótló hívás paramétere.</param>
     /// <param name="Ref">Az ág, amelyre a push érkezett (pl. refs/heads/main).</param>
+    /// <param name="DefaultBranch">A tárház alapértelmezett ága (pl. main), ahogy a szolgáltató
+    /// a payloadban küldi. Új ág első pushánál a BeforeSha csupa nulla, ilyenkor a pótlás ehhez
+    /// az ághoz képest kéri le a commitokat.</param>
     public sealed record GitPushEvent(
         IReadOnlyList<GitCommitInfo> Commits,
         int SkippedCommitCount,
@@ -44,7 +47,8 @@
         bool CommitsPossiblyTruncated = false,
         string? BeforeSha = null,
         string? AfterSha = null,
-        string? Ref = null)
+        string? Ref = null,
+        string? DefaultBranch = null)
     {
         /// <summary>
         /// Amennyi commit ténylegesen megérkezett a payloadban. Az értelmezhetetlenek IS

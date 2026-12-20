@@ -44,7 +44,10 @@ namespace ProjectManager.API.Services.GitWebhookService.Payloads
                 //a pótlás később, egy másik kérésben indul, amikor a payload már nincs meg.
                 BeforeSha = payload.ReadOptionalString("before"),
                 AfterSha = payload.ReadOptionalString("after"),
-                Ref = payload.ReadOptionalString("ref")
+                Ref = payload.ReadOptionalString("ref"),
+                DefaultBranch = payload.TryReadObject("repository", out var repository)
+                    ? repository.ReadOptionalString("default_branch")
+                    : null
             };
             return true;
         }

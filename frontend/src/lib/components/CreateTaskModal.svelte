@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { onMount, onDestroy } from 'svelte';
     import { boardStore } from '../stores/boardStore';
     import { createTaskAsync } from '../api/taskApi';
     import type { ColumnResponse } from '../api/columnApi';
@@ -31,21 +31,21 @@
 
     let columns: ColumnResponse[] = [];
     let activeBoardName = '';
-    boardStore.subscribe(state => {
+    onDestroy(boardStore.subscribe(state => {
         activeBoardName = state.activeBoard?.name ?? '';
         columns = state.columns;
-    });
+    }));
 
     let allLabels: LabelResponse[] = [];
     let selectedLabelIds: string[] = [];
-    projectStore.subscribe(state => {
+    onDestroy(projectStore.subscribe(state => {
         allLabels = state.labels;
-    });
+    }));
 
     let activeSprintId: string = '';
-    sprintStore.subscribe(state => {
+    onDestroy(sprintStore.subscribe(state => {
         activeSprintId = state.activeSprint?.id ?? '';
-    });
+    }));
 
     
     let columnId = columns[0]?.id ?? '';

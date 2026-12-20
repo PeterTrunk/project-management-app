@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte';
     import type { ProjectResponse } from '../api/projectApi';
     import { taskStore } from '../stores/taskStore';
     import { sprintStore } from '../stores/sprintStore';
@@ -22,16 +23,16 @@
 
     let isTaskDetailOpen = false;
 
-    taskStore.subscribe(state => {
+    onDestroy(taskStore.subscribe(state => {
         tasks = state.tasks.filter(t => !t.closedAt);
-    });
+    }));
 
-    sprintStore.subscribe(state => { activeSprint = state.activeSprint; });
+    onDestroy(sprintStore.subscribe(state => { activeSprint = state.activeSprint; }));
 
-    authStore.subscribe(state => {
+    onDestroy(authStore.subscribe(state => {
         currentUserId = state.user?.userId ?? '';
         displayName = state.user?.displayName ?? '';
-    });
+    }));
 
     // Összefoglaló számítások
     $: totalTasks = tasks.length;
@@ -256,19 +257,29 @@
         flex-wrap: wrap;
     }
 
+    /* A két blokk a stat kártyák alatti teljes magasságot kitölti, nem egy rögzített 500px-et:
+       nagy képernyőn így nem marad üres hely alul. Kis magasságnál a minimum él, és az oldal görget. */
     .overview-content {
         display: grid;
         grid-template-columns: 1fr 1fr;
+        grid-template-rows: minmax(0, 1fr);
         gap: 1.5rem;
+        flex: 1 1 0;
+        min-height: 460px;
     }
 
+    /* Egy oszlopban a két blokk egymás alatt, mindkettő rögzített magassággal */
     @media (max-width: 480px) {
         .overview-content {
             grid-template-columns: 1fr;
+            grid-template-rows: none;
+            grid-auto-rows: 460px;
+            flex: none;
         }
     }
 
     .section h3 {
+        flex-shrink: 0;
         display: flex;
         align-items: center;
         gap: 0.4rem;
@@ -287,28 +298,26 @@
         gap: 0.4rem;
     }
 
-    .section.tasks-section {
+    .section.tasks-section,
+    .section.activity-section {
         display: flex;
         flex-direction: column;
-        max-height: 500px;
+        min-height: 0;
         overflow: hidden;
     }
 
     .tasks-scroll {
         overflow-y: auto;
         flex: 1;
+        min-height: 0;
     }
 
-    .section.activity-section {
+    /* A görgetés az ActivityFeed listájában van, nem itt: így a szűrősáv fent marad */
+    .activity-scroll {
         display: flex;
         flex-direction: column;
-        max-height: 500px;
-        overflow: hidden;
-    }
-
-    .activity-scroll {
-        overflow-y: auto;
         flex: 1;
+        min-height: 0;
     }
 
     .empty {

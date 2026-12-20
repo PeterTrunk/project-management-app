@@ -145,10 +145,11 @@ namespace ProjectManager.API.Services.GitBackfillService
 
             //Itt nincs kinek kivételt dobni: a hívó egy háttérfutás. Ezért minden előfeltétel
             //naplóba kerül, a sor pedig Pending marad - vagyis a felhasználó kézzel indíthatja.
-            if (backfill.BeforeSha == null || backfill.AfterSha == null)
+            if (backfill.ResolveCompareFrom() == null || backfill.AfterSha == null)
             {
                 _logger.LogWarning(
-                    "Automatikus pótlás elmarad: a push azonosítói hiányoznak | BackfillId: {BackfillId}", backfillId);
+                    "Automatikus pótlás elmarad: nincs mihez képest lekérdezni (hiányzó azonosító, vagy új ág alapág nélkül) | BackfillId: {BackfillId}",
+                    backfillId);
                 return;
             }
 
@@ -234,7 +235,14 @@ namespace ProjectManager.API.Services.GitBackfillService
 
             //Azonosítók nélkül nincs mihez képest lekérdezni: a compare végpont pont ezt a két
             //azonosítót kapja paraméterként
-            if (backfill.BeforeSha == null || backfill.AfterSha == null)
+            //Új ág alapág nélkül: a tárház első pusha, vagy a szolgáltató nem küldte az alapágat.
+            //Külön üzenet, mert a compare végpont "nem található" válasza a tokent vagy a
+            //tárházat jelölné meg okként, holott egyik sem hibás.
+            if (GitShas.IsNull(backfill.BeforeSha) && backfill.BaseRef == null)
+                throw new ValidationException(
+                    "Ez a push egy új ágat hozott létre, és nincs alapág, amelyhez képest pótolni lehetne!");
+
+            if (backfill.ResolveCompareFrom() == null || backfill.AfterSha == null)
                 throw new ValidationException(
                     "Ez a push nem pótolható: a szolgáltató nem küldött azonosítót hozzá!");
 
@@ -316,7 +324,7 @@ namespace ProjectManager.API.Services.GitBackfillService
                 RepoFullName: integration.RepoFullName,
                 InstanceUrl: integration.InstanceUrl,
                 AccessToken: token,
-                BeforeSha: backfill.BeforeSha!,
+                BeforeSha: backfill.ResolveCompareFrom()!,
                 AfterSha: backfill.AfterSha!));
 
             if (!outcome.Success)
@@ -484,7 +492,7 @@ namespace ProjectManager.API.Services.GitBackfillService
             //másolat második igazságforrás lenne, és a felületen egy örökre "folyamatban" álló
             //sor maradna, amelyhez senki nem tud hozzányúlni.
             CanRun = backfill.State != BackfillStates.Completed
-                     && backfill.BeforeSha != null
+                     && backfill.ResolveCompareFrom() != null
                      && backfill.AfterSha != null
                      && backfill.Integration.IsEnabled
                      && (backfill.State != BackfillStates.InProgress

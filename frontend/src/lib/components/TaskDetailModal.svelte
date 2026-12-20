@@ -1,5 +1,5 @@
 ﻿<script lang="ts">
-    import { onMount } from 'svelte';
+    import { onMount, onDestroy } from 'svelte';
     import {
         setActiveTask, taskStore,
         handleTaskLabelAdded, handleTaskLabelRemoved,
@@ -179,26 +179,26 @@
 
     let modalRef: HTMLElement;
 
-    authStore.subscribe(state => {
+    onDestroy(authStore.subscribe(state => {
         currentUserId = state.user?.userId ?? '';
-    });
+    }));
 
-    projectStore.subscribe(state => {
+    onDestroy(projectStore.subscribe(state => {
         allLabels = state.labels;
-    });
+    }));
 
-    boardStore.subscribe(state => {
+    onDestroy(boardStore.subscribe(state => {
         boards = state.boards;
-    });
+    }));
 
-    sprintStore.subscribe(state => {
+    onDestroy(sprintStore.subscribe(state => {
         sprints = state.sprints;
-    });
+    }));
 
     let members: MemberResponse[] = [];
-    teamStore.subscribe(state => {
+    onDestroy(teamStore.subscribe(state => {
         members = state.members;
-    });
+    }));
 
     onMount(() => {
         modalRef?.focus();

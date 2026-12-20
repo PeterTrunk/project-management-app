@@ -265,6 +265,7 @@ namespace ProjectManager.API.Services.GitWebhookService
                 Ref = pushEvent.Ref,
                 BeforeSha = pushEvent.BeforeSha,
                 AfterSha = pushEvent.AfterSha,
+                BaseRef = ResolveBaseRef(pushEvent),
                 ReportedCommitCount = pushEvent.ProviderReportedCommitCount,
                 ReceivedCommitCount = pushEvent.ReceivedCommitCount,
                 State = BackfillStates.Pending
@@ -302,6 +303,26 @@ namespace ProjectManager.API.Services.GitWebhookService
                     "A hiányos push nyilvántartásba vétele nem sikerült | IntegrationId: {IntegrationId}",
                     integrationId);
             }
+        }
+
+        /// <summary>
+        /// Új ág első pushánál az alapértelmezett ág, amelyhez képest a pótlás futhat.
+        ///
+        /// Enélkül az ilyen push hiánya nem volt pótolható: a "before" a csupa nulla azonosító,
+        /// a compare végpont erre "nem található" választ ad, és a felület a tokent vagy a
+        /// tárházat jelölte meg okként. Egy hosszabb helyi ág első pusha pedig épp az a helyzet,
+        /// amikor a 20 commitos határ a legkönnyebben túllépődik.
+        ///
+        /// Ha maga az alapértelmezett ág jött létre, nincs mihez képest kérdezni: null.
+        /// </summary>
+        private static string? ResolveBaseRef(GitPushEvent pushEvent)
+        {
+            if (!GitShas.IsNull(pushEvent.BeforeSha)) return null;
+            if (string.IsNullOrWhiteSpace(pushEvent.DefaultBranch)) return null;
+
+            if (pushEvent.Ref == $"refs/heads/{pushEvent.DefaultBranch}") return null;
+
+            return pushEvent.DefaultBranch;
         }
 
         /// <summary>

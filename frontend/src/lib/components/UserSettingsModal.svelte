@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { createEventDispatcher } from 'svelte';
+    import { createEventDispatcher, onDestroy } from 'svelte';
     import { authStore, login } from '../stores/authStore';
     import { changePasswordAsync, updateProfileAsync, resendVerificationAsync, meAsync } from '../api/authApi';
     import { setupTotpAsync, verifyTotpAsync, disableTotpAsync, deleteAccountAsync } from '../api/authApi';
@@ -12,7 +12,7 @@
     import { notify } from '../stores/notificationStore';
 
     let currentTheme = 'dark';
-    themeStore.subscribe(t => currentTheme = t);
+    onDestroy(themeStore.subscribe(t => currentTheme = t));
 
     export let isUserSettingsOpen = false;
 
@@ -68,12 +68,12 @@
         refreshUserProfile();
     }
 
-    authStore.subscribe(state => {
+    onDestroy(authStore.subscribe(state => {
         displayName = state.user?.displayName ?? '';
         email = state.user?.email ?? '';
         isTotpEnabled = state.user?.isTotpEnabled ?? false;
         isEmailVerified = state.user?.isEmailVerified ?? false;
-    });
+    }));
 
     function switchView(view: string) {
         activeView = view;

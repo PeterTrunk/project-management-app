@@ -42,6 +42,7 @@
     import TeamResources from '../lib/components/TeamResources.svelte';
     import GitView from '../lib/components/GitView.svelte';
     import StatisticsView from '../lib/components/StatisticsView.svelte';
+    import { clearStatistics } from '../lib/stores/statisticsStore';
 
     import { registerSignalREvents, unregisterSignalREvents } from '../lib/services/signalRClientService';
 
@@ -60,7 +61,7 @@
     import { toggleTheme } from '../lib/stores/themeStore';
 
     let currentTheme = 'dark';
-    themeStore.subscribe(t => currentTheme = t);
+    onDestroy(themeStore.subscribe(t => currentTheme = t));
 
     let totpBannerDismissed = false;
 
@@ -148,7 +149,7 @@
         }
     }
 
-    authStore.subscribe(async (state) => {
+    onDestroy(authStore.subscribe(async (state) => {
         if (state.token && !signalRConnected) {
             signalRConnected = true;
             await establishRealtimeAsync(state.token);
@@ -166,7 +167,7 @@
             totpBannerDismissed = localStorage.getItem(`totpBannerDismissed_${state.user.userId}`) === 'true';
             emailBannerDismissed = localStorage.getItem(`emailBannerDismissed_${state.user.userId}`) === 'true';
         }
-    });
+    }));
 
     function dismissTotpBanner() {
         totpBannerDismissed = true;
@@ -221,9 +222,9 @@
 
     // authStore-ból kinyerjük a user adatokat
     let displayName = '';
-    authStore.subscribe(state => {
+    onDestroy(authStore.subscribe(state => {
         displayName = state.user?.displayName ?? '';
-    });
+    }));
 
     async function handleLogout() {
         unregisterSignalREvents();
@@ -231,6 +232,7 @@
         signalRConnected = false;
         connectionLost = false;
         cancelTokenRefresh();
+        clearStatistics(); //A statisztika pillanatképe a nézetváltásokat éli túl, a felhasználóváltást nem
         logout();
         await logoutAsync();
         push('/');
@@ -350,7 +352,7 @@
     }
 
     // projectStore figyelése
-    projectStore.subscribe(state => {
+    onDestroy(projectStore.subscribe(state => {
         projects = state.projects;
         activeProject = state.activeProject;
 
@@ -363,7 +365,7 @@
 
             loadProjectData(state.activeProject.id);
         }
-    });
+    }));
 
     // Oldal betöltésekor lekéri a projekteket
     async function loadProjects() {

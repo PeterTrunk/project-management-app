@@ -10,6 +10,9 @@
 .env
 .env.local
 
+# Local GitLab test environment (scripts, certificates, test data)
+/gittest/
+
 # .NET
 backend/**/bin/
 backend/**/obj/

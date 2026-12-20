@@ -88,6 +88,52 @@ namespace ProjectManager.IntegrationTests.GitWebhook
             Assert.Null(backfill.CompletedAt);
         }
 
+        /// <summary>
+        /// Új ág első pusha: a "before" csupa nulla, ami nem létező commit. A pótlás ilyenkor
+        /// az alapértelmezett ághoz képest kérdez, ezért annak a neve a sorra kerül.
+        /// Ha maga az alapértelmezett ág jött létre, nincs mihez képest kérdezni.
+        /// </summary>
+        [Theory]
+        [InlineData("refs/heads/feature/uj", "main", "main")]
+        [InlineData("refs/heads/main", "main", null)]
+        [InlineData("refs/heads/feature/uj", null, null)]
+        public async Task NewBranchPush_RecordsTheDefaultBranchAsTheBase(
+            string pushedRef, string? defaultBranch, string? expectedBaseRef)
+        {
+            await using var context = CreateContext();
+            var seed = await TestData.SeedProjectAsync(context, "AAA");
+            var integration = await TestData.SeedIntegrationAsync(context, seed.Project.Id);
+            var (sut, _) = ServiceFactory.CreateGitWebhookService(context);
+
+            var push = TruncatedPush() with
+            {
+                BeforeSha = "0000000000000000000000000000000000000000",
+                Ref = pushedRef,
+                DefaultBranch = defaultBranch
+            };
+
+            await sut.ProcessPushEventAsync(seed.Project.Id, integration.Id, GitProviders.GitLab, push);
+
+            var backfill = Assert.Single(await BackfillsAsync(integration.Id));
+            Assert.Equal(expectedBaseRef, backfill.BaseRef);
+        }
+
+        //Meglévő ágon a push előtti commit a kezdet: alapág nem kell, még ha a payload küldi is
+        [Fact]
+        public async Task ExistingBranchPush_HasNoBaseRef()
+        {
+            await using var context = CreateContext();
+            var seed = await TestData.SeedProjectAsync(context, "AAA");
+            var integration = await TestData.SeedIntegrationAsync(context, seed.Project.Id);
+            var (sut, _) = ServiceFactory.CreateGitWebhookService(context);
+
+            await sut.ProcessPushEventAsync(seed.Project.Id, integration.Id, GitProviders.GitLab,
+                TruncatedPush() with { Ref = "refs/heads/feature/uj", DefaultBranch = "main" });
+
+            var backfill = Assert.Single(await BackfillsAsync(integration.Id));
+            Assert.Null(backfill.BaseRef);
+        }
+
         [Fact]
         public async Task CompletePush_IsNotRecorded()
         {

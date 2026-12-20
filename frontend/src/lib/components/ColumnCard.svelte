@@ -51,7 +51,7 @@
         background: var(--bg-card);
         border-radius: 8px;
         padding: 1rem;
-        width: 250px;
+        width: 275px;
         border: 1px solid var(--border-subtle);
         height: calc(100% - 48px);
         display: flex;

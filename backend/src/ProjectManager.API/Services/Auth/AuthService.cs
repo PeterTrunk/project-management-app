@@ -280,7 +280,7 @@ namespace ProjectManager.API.Services.Auth
             {
                 Token = SecureTokenGenerator.Generate(),
                 UserId = user.Id,
-                ExpiresAt = DateTime.UtcNow.AddDays(30),
+                ExpiresAt = DateTime.UtcNow.AddMinutes(_jwtOptions.RefreshTokenLifetimeMinutes),
             };
 
             await _context.RefreshTokens.AddAsync(refreshTokenEntry);

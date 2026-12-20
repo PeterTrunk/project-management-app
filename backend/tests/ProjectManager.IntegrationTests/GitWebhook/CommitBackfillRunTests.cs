@@ -373,6 +373,64 @@ namespace ProjectManager.IntegrationTests.GitWebhook
             Assert.False(Assert.Single(rows).CanRun);
         }
 
+        private const string NullSha = "0000000000000000000000000000000000000000";
+
+        /// <summary>
+        /// Új ág első pusha: a "before" csupa nulla, nem létező commit. Korábban ez ment ki a
+        /// szolgáltatóhoz, a válasz "nem található" volt, és a felület a tokent jelölte meg
+        /// okként. Most az alapág a kezdet: az elágazás óta érkezett commitok az új ág sajátjai.
+        /// </summary>
+        [Fact]
+        public async Task NewBranchPush_FetchesFromTheBaseBranch()
+        {
+            await using var context = CreateContext();
+            var seed = await TestData.SeedProjectAsync(context, "AAA");
+            var integration = await TestData.SeedIntegrationAsync(context, seed.Project.Id);
+            var backfill = await SeedBackfillAsync(context, integration.Id, beforeSha: NullSha);
+            backfill.BaseRef = "main";
+            await context.SaveChangesAsync();
+
+            var fetcher = new StubGitCommitFetcher
+            {
+                Outcome = GitFetchOutcome.Ok([Commit("AAA-1 az új ág commitja")])
+            };
+            var (sut, _) = ServiceFactory.CreateGitBackfillService(context, seed.Owner.Id, fetcher);
+
+            var response = await sut.RunBackfillAsync(seed.Project.Id, backfill.Id);
+
+            var request = Assert.Single(fetcher.Requests);
+            Assert.Equal("main", request.BeforeSha);
+            Assert.Equal(After, request.AfterSha);
+
+            Assert.Equal(BackfillStates.Completed, response.State);
+            Assert.Single(await CommitLinksAsync(integration.Id));
+        }
+
+        /// <summary>
+        /// Új ág alapág nélkül (a tárház első pusha): nincs mihez képest kérdezni. A kimenő
+        /// kérés el sem indul, és az üzenet a valódi okot mondja, nem a tokent.
+        /// </summary>
+        [Fact]
+        public async Task NewBranchPush_WithoutABaseBranch_IsRejectedWithItsOwnReason()
+        {
+            await using var context = CreateContext();
+            var seed = await TestData.SeedProjectAsync(context, "AAA");
+            var integration = await TestData.SeedIntegrationAsync(context, seed.Project.Id);
+            var backfill = await SeedBackfillAsync(context, integration.Id, beforeSha: NullSha);
+
+            var fetcher = new StubGitCommitFetcher();
+            var (sut, _) = ServiceFactory.CreateGitBackfillService(context, seed.Owner.Id, fetcher);
+
+            var ex = await Assert.ThrowsAsync<ValidationException>(() =>
+                sut.RunBackfillAsync(seed.Project.Id, backfill.Id));
+
+            Assert.Contains("új ágat", ex.Message);
+            Assert.Equal(0, fetcher.Calls);
+
+            var rows = await sut.GetBackfillsAsync(seed.Project.Id);
+            Assert.False(Assert.Single(rows).CanRun);
+        }
+
         //Letiltott integráció felé nem indítunk kimenő kérést
         [Fact]
         public async Task ADisabledIntegration_IsNotCalled()

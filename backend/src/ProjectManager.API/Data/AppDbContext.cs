@@ -310,8 +310,11 @@ public class AppDbContext : DbContext
                   .IsRequired();
 
             //Indexes
+            //Csak az élő oszlopok között egyedi: a törlés soft delete, és szűrő nélkül egy törölt
+            //oszlop neve örökre foglalt maradna - az újbóli létrehozás pedig belső hibával bukna.
             entity.HasIndex(c => new { c.BoardId, c.Name })
-                  .IsUnique();
+                  .IsUnique()
+                  .HasFilter("\"IsDeleted\" = false");
 
             entity.HasIndex(c => c.BoardId);
 
@@ -707,6 +710,10 @@ public class AppDbContext : DbContext
 
             entity.Property(b => b.AfterSha)
                   .HasMaxLength(40);
+
+            //Ághév: a git nem korlátozza a hosszát, a Ref mezővel egyezően 255
+            entity.Property(b => b.BaseRef)
+                  .HasMaxLength(255);
 
             entity.Property(b => b.State)
                   .HasMaxLength(16)

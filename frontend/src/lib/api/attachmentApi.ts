@@ -66,7 +66,7 @@ export async function getProjectPresignedUrlAsync(projectId: string, data: Presi
 }
 
 // Közvetlen feltöltés az objektumtárolóba, a backend által kiadott presigned URL-re.
-// A függvény szolgáltató-független: csak egy PUT-ot küld az aláírt címre.
+// A függvény szolgáltató-független: egy szabványos S3 POST űrlapot küld az aláírt címre.
 // Alairt POST policy-val toltunk fel, nem sima PUT-tal: igy a tarolo maga kenyszeriti ki a
 // fajltipust es a meretet. A fields minden mezoje valtozatlanul kell, kulonben az alairas nem egyezik,
 // a Content-Type pedig FORM MEZOKENT utazik - a policy arra van alairva.

@@ -54,7 +54,10 @@ namespace ProjectManager.API.Services.GitWebhookService.Payloads
                 //A GitLab ugyanazokat a mezőneveket használja, mint a GitHub.
                 BeforeSha = payload.ReadOptionalString("before"),
                 AfterSha = payload.ReadOptionalString("after"),
-                Ref = payload.ReadOptionalString("ref")
+                Ref = payload.ReadOptionalString("ref"),
+                DefaultBranch = payload.TryReadObject("project", out var project)
+                    ? project.ReadOptionalString("default_branch")
+                    : null
             };
             return true;
         }
