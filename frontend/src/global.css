@@ -1,4 +1,8 @@
 :root {
+    --color-scheme: dark;
+
+    color-scheme: var(--color-scheme);
+
     /* Backgrounds */
     --bg-primary: #121212;
     --bg-secondary: #1a1a1a;
@@ -66,6 +70,8 @@
 }
 
 :root.light {
+    --color-scheme: light;
+    
     /* Backgrounds */
     --bg-primary: #f0f2f5;
     --bg-secondary: #ffffff;
@@ -220,6 +226,8 @@ a:hover {
 ::-webkit-scrollbar-thumb:hover {
     background: var(--text-muted);
 }
+
+
 
 .scroll-x {
     overflow-x: auto;
@@ -484,4 +492,29 @@ select {
 
 select:hover {
     outline: 1px solid var(--accent-blue);
+}
+
+input[type="date"],
+input[type="datetime-local"],
+input[type="time"],
+input[type="month"],
+input[type="week"] {
+  color-scheme: var(--color-scheme);
+}
+
+/* Naptár ikon, ami a témát színét követi */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  background: var(--text-primary);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E") center / contain no-repeat;
+  width: 1em;
+  height: 1em;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
 }
