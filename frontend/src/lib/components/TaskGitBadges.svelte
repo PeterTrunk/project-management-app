@@ -5,7 +5,7 @@
         summarizeTaskGit, formatGitSummary, gitSummaryBadgeClass, detectGitContradictions
     } from '../utils/gitTaskState';
 
-    import { GitCommit, TriangleAlert } from 'lucide-svelte';
+    import { GitCommitHorizontal, TriangleAlert } from 'lucide-svelte';
 
     /**
      * A feladat git állapota a kártyán.
@@ -53,7 +53,7 @@
     <div class="git-row">
         {#if summaryText !== null}
             <span class="badge {gitSummaryBadgeClass(summary)}" title="Kapcsolt commitok és pull requestek">
-                <GitCommit size={11} /> {summaryText}
+                <GitCommitHorizontal size={16} /> {summaryText}
             </span>
         {/if}
 
@@ -62,7 +62,7 @@
                 class="git-warning"
                 class:uncertain={contradictions.every(c => c.uncertain)}
                 title={warningTitle}>
-                <TriangleAlert size={11} /> {contradictions[0].label}
+                <TriangleAlert size={12} /> {contradictions[0].label}
                 {#if contradictions.length > 1}
                     <span class="more">+{contradictions.length - 1}</span>
                 {/if}
