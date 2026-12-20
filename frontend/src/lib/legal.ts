@@ -6,9 +6,9 @@
  * Ha a dokumentumok érdemben változnak, itt is és a backend seedben is új verziót kell felvenni:
  * különben a felhasználók elfogadása egy olyan szövegre hivatkozna, amit már senki nem lát.
  */
-export const LEGAL_VERSION = '2026-09-09';
+export const LEGAL_VERSION = '2026-12-21';
 /** A dokumentumok hatálybalépésének napja, megjelenítésre. */
-export const LEGAL_EFFECTIVE_DATE = '2026. szeptember 9.';
+export const LEGAL_EFFECTIVE_DATE = '2026. december 21.';
 
 /**
  * Az adatkezelő azonosító adatai környezeti változóból jönnek, hogy a repóba ne kerüljön bele
