@@ -96,6 +96,7 @@ export function gitSummaryBadgeClass(summary: TaskGitSummary): string {
 }
 
 export type GitContradictionCode =
+    | 'gitWorkInBacklog'
     | 'openPrOnDoneTask'
     | 'doneWithoutCommits'
     | 'mergedPrOnOpenTask';
@@ -135,6 +136,13 @@ export interface GitContradictionInput {
     prs: LinkedPrResponse[];
 
     /**
+     * A feladat a projekt backlogban van: nincs sprinthez rendelve (`sprintId`). Ha mégis van
+     * hozzá commit vagy pull request, valaki már dolgozik vagy dolgozott rajta - a feladat
+     * helye tehát nem tükrözi a munka állapotát.
+     */
+    isInProjectBacklog?: boolean;
+
+    /**
      * A projekten van olyan hiányos push, amelynek a pótlása még nem fejeződött be sikerrel.
      * Ilyenkor a „nincs commit" jelzés téves riasztás is lehet, mert a szolgáltató levágta a
      * commitlistát - lásd a commit pótlást.
@@ -161,6 +169,22 @@ export function detectGitContradictions(input: GitContradictionInput): GitContra
     if (input.isClosed) return [];
 
     const contradictions: GitContradiction[] = [];
+
+    //Elöl áll, mert ez a legkonkrétabb: a teendő (sprintbe tenni) egyértelmű, és egy
+    //összeolvadt PR-es backlog feladatnál a "nyitott feladat" jelzés ennek csak következménye.
+    //A lezárt (nem összeolvadt) PR is számít: azon is dolgozott valaki.
+    if (input.isInProjectBacklog === true && !isCompleted && (commits.length > 0 || prs.length > 0)) {
+        const what = commits.length > 0 && prs.length > 0
+            ? 'commit és PR'
+            : commits.length > 0 ? 'commit' : 'PR';
+
+        contradictions.push({
+            code: 'gitWorkInBacklog',
+            label: `Backlogban, de van ${what}`,
+            hint: 'A feladathoz már tartozik commit vagy pull request, tehát valaki dolgozik vagy dolgozott rajta, mégis a projekt backlogban van. Érdemes sprintbe tenni.',
+            uncertain: false
+        });
+    }
 
     if (isCompleted && prs.some(pr => pr.state === PR_OPEN)) {
         contradictions.push({

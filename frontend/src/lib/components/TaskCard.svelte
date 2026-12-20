@@ -85,7 +85,12 @@
         <span class="completed-badge"><Check size={12} /> Kész</span>
     {/if}
     
-    <TaskGitBadges taskId={task.id} {isCompleted} isClosed={task.closedAt != null} />
+    <TaskGitBadges
+        taskId={task.id}
+        {isCompleted}
+        isClosed={task.closedAt != null}
+        isInProjectBacklog={task.sprintId == null} 
+    />
 </div>
 
 <style>

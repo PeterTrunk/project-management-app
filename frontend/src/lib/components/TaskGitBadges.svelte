@@ -27,6 +27,9 @@
     //A feladat a sprint lezárásával lezárult (`closedAt`) - ilyenkor nincs figyelmeztetés, nem sok értelme lenne.
     export let isClosed: boolean = false;
 
+    //A feladat nincs sprinthez rendelve (`sprintId`), vagyis a projekt backlogban van.
+    export let isInProjectBacklog: boolean = false;
+
     $: links = $gitLinksByTask.get(taskId) ?? noTaskGitLinks;
     $: summary = summarizeTaskGit(links.commits, links.prs);
     $: summaryText = formatGitSummary(summary);
@@ -37,6 +40,7 @@
     $: contradictions = detectGitContradictions({
         isCompleted,
         isClosed,
+        isInProjectBacklog,
         commits: links.commits,
         prs: links.prs,
         hasOpenBackfill
