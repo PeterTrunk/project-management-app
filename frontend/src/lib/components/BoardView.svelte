@@ -405,33 +405,45 @@
             />
         </div>
 
-        <select class="filter-select" bind:value={filterAssigneeId}>
-            <option value="">Összes assignee</option>
-            {#each $teamStore.members as member}
-                <option value={member.userId}>{member.displayName}</option>
-            {/each}
-        </select>
+        <div class="select-wrapper">
+            <Funnel size={13} class="select-icon" />
+            <select class="filter-select" bind:value={filterAssigneeId}>
+                <option value="">Összes assignee</option>
+                {#each $teamStore.members as member}
+                    <option value={member.userId}>{member.displayName}</option>
+                {/each}
+            </select>
+        </div>
 
-        <select class="filter-select" bind:value={filterPriority}>
-            <option value="">Összes prioritás</option>
-            <option value="low">Alacsony</option>
-            <option value="medium">Közepes</option>
-            <option value="high">Magas</option>
-            <option value="critical">Kritikus</option>
-        </select>
+        <div class="select-wrapper">
+            <Funnel size={13} class="select-icon" />
+            <select class="filter-select" bind:value={filterPriority}>
+                <option value="">Összes prioritás</option>
+                <option value="low">Alacsony</option>
+                <option value="medium">Közepes</option>
+                <option value="high">Magas</option>
+                <option value="critical">Kritikus</option>
+            </select>
+        </div>
 
-        <select class="filter-select" bind:value={filterLabelId}>
-            <option value="">Összes label</option>
-            {#each allLabels as label}
-                <option value={label.id}>{label.name}</option>
-            {/each}
-        </select>
+        <div class="select-wrapper">
+            <Funnel size={13} class="select-icon" />
+            <select class="filter-select" bind:value={filterLabelId}>
+                <option value="">Összes label</option>
+                {#each allLabels as label}
+                    <option value={label.id}>{label.name}</option>
+                {/each}
+            </select>
+        </div>
 
-        <select class="filter-select" bind:value={filterDue}>
-            <option value="">Minden határidő</option>
-            <option value="overdue">Lejárt</option>
-            <option value="due-soon">Hamarosan lejár</option>
-        </select>
+        <div class="select-wrapper">
+            <Funnel size={13} class="select-icon" />
+            <select class="filter-select" bind:value={filterDue}>
+                <option value="">Minden határidő</option>
+                <option value="overdue">Lejárt</option>
+                <option value="due-soon">Hamarosan lejár</option>
+            </select>
+        </div>
 
         {#if hasActiveFilter}
             <button class="clear-btn" on:click={clearFilters}>
@@ -699,12 +711,27 @@
         border-color: var(--accent-blue);
     }
 
+    /* A natív select-be nem tehető ikon, ezért a kereső mintájára a wrapper rajzolja rá.
+       A pointer-events: none miatt az ikonra kattintás is a legördülőt nyitja. */
+    .select-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .select-wrapper :global(.select-icon) {
+        position: absolute;
+        left: 0.5rem;
+        color: var(--text-muted);
+        pointer-events: none;
+    }
+
     .filter-select {
         background: var(--bg-hover);
         border: 1px solid var(--border-hover);
         border-radius: 6px;
         color: var(--text-secondary);
-        padding: 0.3rem 0.5rem;
+        padding: 0.3rem 0.5rem 0.3rem 1.6rem;
         font-size: 0.85rem;
         cursor: pointer;
     }
