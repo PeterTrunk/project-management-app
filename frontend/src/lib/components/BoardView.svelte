@@ -454,7 +454,7 @@
 {/if}
 
 <div class="board-container" class:no-vertical-scroll={isReordering}>
-    <h1>{activeBoard?.name}</h1>
+    <h1 class="board-title">{activeBoard?.name}</h1>
     <div class="columns-container"
         use:dndzone={{
             items: visibleColumns,
@@ -559,13 +559,25 @@
         padding: 1rem;
     }
 
+    /* A széthúzott oszlopsor fölött középen. Sok oszlopnál a görgetés előtti látható rész
+       közepén áll, mert a cím blokkja a tároló szélességét veszi fel, nem a görgethető tartalomét. */
+    .board-title {
+        text-align: center;
+        overflow-wrap: break-word;
+    }
+
     .board-container.no-vertical-scroll {
         overflow-y: hidden;
     }
 
+    /* Az oszlopok szélessége rögzített (ColumnCard), ezért nem az oszlopok nőnek, hanem a
+       köztük lévő hely: kevés oszlopnál egyenletesen kitöltik a sort. A gap a legkisebb köz -
+       sok oszlopnál a min-content miatt a tároló a tartalommal együtt nő, a szabad hely nulla,
+       tehát az oszlopok ezzel a közzel állnak, és a tábla oldalra görgethető marad. */
     .columns-container {
         display: flex;
         gap: 1rem;
+        justify-content: space-evenly;
         align-items: flex-start;
         height: 100%;
         min-width: min-content;
