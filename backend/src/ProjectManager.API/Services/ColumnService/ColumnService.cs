@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using ProjectManager.API.Common.Data;
 using ProjectManager.API.Common.Exceptions;
 using ProjectManager.API.Data;
@@ -34,6 +35,29 @@ namespace ProjectManager.API.Services.ColumnService
             _logger = logger;
         }
 
+        private const string DuplicateNameMessage = "Ezen a boardon már van ilyen nevű oszlop!";
+
+        /// <summary>
+        /// A név egyedisége a board ÉLŐ oszlopai között.
+        /// </summary>
+        /// <remarks>
+        /// Az előzetes ellenőrzés a felhasználónak ad érthető hibát; a valódi garancia az adatbázis
+        /// szűrt egyedi indexe (a törölt oszlopok neve felszabadul, mert a törlés soft delete).
+        /// A kettő között egy egyidejű létrehozás még átcsúszhat - azt a mentés körüli
+        /// <see cref="IsUniqueViolation"/> fogja el, ugyanezzel az üzenettel.
+        /// </remarks>
+        private async Task EnsureNameIsFreeAsync(Guid boardId, string name, Guid? exceptColumnId = null)
+        {
+            var taken = await _context.ColumnDefinitions.AnyAsync(c =>
+                c.BoardId == boardId && !c.IsDeleted && c.Name == name && c.Id != exceptColumnId);
+
+            if (taken)
+                throw new ValidationException(DuplicateNameMessage);
+        }
+
+        private static bool IsUniqueViolation(DbUpdateException ex)
+            => ex.InnerException is PostgresException { SqlState: ConcurrencyErrors.UniqueViolation };
+
         public async Task<ColumnResponseDto> CreateColumnAsync(Guid projectId, Guid boardId, CreateColumnDto dto)
         {
             var project = await _context.Projects.FirstOrDefaultAsync(p => p.Id == projectId);
@@ -57,8 +81,18 @@ namespace ProjectManager.API.Services.ColumnService
                 WipLimit = dto.WipLimit,
                 Position = dto.Position,
             };
+
+            await EnsureNameIsFreeAsync(boardId, dto.Name);
+
             _context.ColumnDefinitions.Add(column);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+            {
+                throw new ValidationException(DuplicateNameMessage);
+            }
 
             try
             {
@@ -387,6 +421,9 @@ namespace ProjectManager.API.Services.ColumnService
             _context.RequireRowVersion(column, dto.RowVersion,
                 "Az oszlop időközben módosult, kérjük próbáld újra!");
 
+            if (dto.Name != null && dto.Name != column.Name)
+                await EnsureNameIsFreeAsync(boardId, dto.Name, column.Id);
+
             if (dto.Name != null) column.Name = dto.Name;
             if(dto.MapsToStatus != null) column.MapsToStatus = dto.MapsToStatus;
             column.WipLimit = dto.WipLimit; //mindig frissítjük, az != null szabály ez esetben nem tartható mert NULL egy valid érték lehet.
@@ -398,6 +435,10 @@ namespace ProjectManager.API.Services.ColumnService
             catch (DbUpdateConcurrencyException)
             {
                 throw new ConflictException("Az oszlop időközben módosult, kérjük próbáld újra!");
+            }
+            catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+            {
+                throw new ValidationException(DuplicateNameMessage);
             }
 
             try

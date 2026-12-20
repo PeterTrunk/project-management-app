@@ -8,6 +8,7 @@
 
     import { notify } from '../stores/notificationStore';
     import { requireRowVersion } from '../api/concurrency';
+    import { buildColumnOrderAfterInsert } from '../utils/columnOrder';
 
     export let isColumnCreationOpen = false;
     export let projectId: string;
@@ -50,16 +51,9 @@
             success = 'Oszlop létrehozva!\n';
             notify.success('Oszlop létrehozva!');
             
-            // Új sorrend összerakása
-            let ordered = [...columns];
-            const insertAfterIndex = afterColumnId 
-                ? ordered.findIndex(c => c.id === afterColumnId)
-                : -1;
-            
-            ordered.splice(insertAfterIndex + 1, 0, newColumn);
-            
-            const order = ordered
-                .filter(c => c.position > 0)
+            //Új sorrend összerakása. A `columns` ekkorra az új oszlopot már tartalmazhatja (a
+            //ColumnCreated esemény a válasz előtt is megérkezhet) - a függvény ezt kezeli.
+            const order = buildColumnOrderAfterInsert(columns, newColumn, afterColumnId)
                 .map((col, index) => ({
                     id: col.id,
                     position: index + 1,

@@ -310,8 +310,11 @@ public class AppDbContext : DbContext
                   .IsRequired();
 
             //Indexes
+            //Csak az élő oszlopok között egyedi: a törlés soft delete, és szűrő nélkül egy törölt
+            //oszlop neve örökre foglalt maradna - az újbóli létrehozás pedig belső hibával bukna.
             entity.HasIndex(c => new { c.BoardId, c.Name })
-                  .IsUnique();
+                  .IsUnique()
+                  .HasFilter("\"IsDeleted\" = false");
 
             entity.HasIndex(c => c.BoardId);
 

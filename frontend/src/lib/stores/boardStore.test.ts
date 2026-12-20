@@ -168,6 +168,18 @@ describe('boardStore', () => {
 
             expect(get(boardStore).columns.map(c => c.id)).toEqual(['c1', 'c2']);
         });
+
+        it('másik board oszlopát nem veszi fel az aktív board listájába', () => {
+            setActiveBoard(board('a'));
+            setColumns([column('c1', 'a', 1)]);
+
+            handleColumnCreated({
+                id: 'c9', boardId: 'b', name: 'Idegen oszlop',
+                position: 2, mapsToStatus: 'doing', wipLimit: null
+            });
+
+            expect(get(boardStore).columns.map(c => c.id)).toEqual(['c1']);
+        });
     });
 
     describe('handleColumnUpdated', () => {

@@ -229,7 +229,8 @@ namespace ProjectManager.API.Migrations
                     b.HasIndex("BoardId");
 
                     b.HasIndex("BoardId", "Name")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("ColumnDefinitions");
                 });

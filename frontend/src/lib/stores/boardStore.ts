@@ -86,12 +86,20 @@ export function handleColumnCreated(payload: {
     position: number;
     mapsToStatus: string;
     wipLimit: number | null;
+    rowVersion?: number;
 }) {
-    boardStore.update(state => ({
-        ...state,
-        columns: insertIfAbsentBy(
-            state.columns, payload as unknown as ColumnResponse, c => c.id)
-    }));
+    boardStore.update(state => {
+        //Az esemény a projekt csoportjának szól, tehát egy MÁSIK board oszlopáról is. A lista
+        //az aktív board oszlopai: idegen oszlop nem kerülhet bele (a következő átrendezést a
+        //szerver elutasítaná, mert azon a boardon nem találja).
+        if (state.activeBoard !== null && payload.boardId !== state.activeBoard.id) return state;
+
+        return {
+            ...state,
+            columns: insertIfAbsentBy(
+                state.columns, payload as unknown as ColumnResponse, c => c.id)
+        };
+    });
 }
 
 export function handleColumnUpdated(payload: {
