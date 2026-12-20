@@ -1,6 +1,5 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
-    import { sprintStore } from '../stores/sprintStore';
+    import { onMount, onDestroy } from 'svelte';
     import type { SprintResponse } from '../api/sprintApi';
     import {
         getTaskStatusDistributionAsync,
@@ -26,9 +25,12 @@
     import CycleTimeChart from './CycleTimeChart.svelte';
     import type { BoardResponse } from '../api/boardApi';
     import { boardStore } from '../stores/boardStore';
+    import { getStatisticsSnapshot, saveStatisticsSnapshot } from '../stores/statisticsStore';
 
     import { notify } from '../stores/notificationStore';
-    import { toLocalDateKey } from '../utils/dates';
+    import { toLocalDateKey, formatDataAge } from '../utils/dates';
+
+    import { RefreshCw } from 'lucide-svelte';
 
     export let projectId: string;
 
@@ -60,6 +62,7 @@
     let loadingVelocity = false;
     let loadingCFD = false;
     let loadingCycleTime = false;
+    let isRefreshing = false;
     let selectedBoardId: string ='';
 
     let allSprints: SprintResponse[] = [];
@@ -69,111 +72,217 @@
         boards = state.boards;
     });
 
-    onMount(async () => {
-        //Completed sprintek is kellenek a szűrőhöz, (scope = null-ként kérjük)
-        try {
-            allSprints = await getSprintsAsync(projectId);
-        } catch (e: any) {
-            notify.error(e.response?.data ?? e.message ?? 'Hiba a sprintek lekérésekor!');
-        }
-        await loadAll();
-    });
+    //Az adat kora és a frissítés időkorlátja. A statisztika nem élő adat (nem jön rá esemény),
+    //ezért nem kérjük le minden visszatéréskor: a nézet megmondja, milyen régi, amit mutat.
+    //A korlát nem védelem, csak a gomb ne legyen kattintgatható - a valódi korlát a szerveroldali rate limit.
+    const REFRESH_COOLDOWN_MS = 60_000;
+    let fetchedAt: number | null = null;
+    let lastRefreshAt: number | null = null;
+    let now = Date.now();
+    let clock: ReturnType<typeof setInterval> | undefined;
 
-    async function loadAll() {
-        await Promise.all([
-            loadTaskStatus(),
-            loadWorkload(),
-            loadVelocity(),
-            loadCumulativeFlow(),
-            loadCycleTime()
-        ]);
+    $: cooldownLeftSeconds = lastRefreshAt === null
+        ? 0
+        : Math.max(0, Math.ceil((lastRefreshAt + REFRESH_COOLDOWN_MS - now) / 1000));
+    $: canRefresh = !isRefreshing && cooldownLeftSeconds === 0;
+    $: dataAgeText = fetchedAt === null ? null : formatDataAge(fetchedAt, now);
+
+    /**
+     * A nézet állapotának mentése a tárolóba, hogy a visszatérés ne kérje újra.
+     *
+     * Nem reaktív mentés: a megszűnt komponensben a reaktív utasítások már nem futnak, a
+     * nézetváltás közben folyó lekérés eredménye viszont így is a tárolóba kerül. Egy régi
+     * példány késve befutó lekérése nem írhatja felül egy újabb példány frissebb pillanatképét.
+     */
+    function persist() {
+        const current = getStatisticsSnapshot(projectId);
+        if (current !== null && (current.lastRefreshAt ?? 0) > (lastRefreshAt ?? 0)) return;
+
+        saveStatisticsSnapshot({
+            projectId,
+            fetchedAt,
+            lastRefreshAt,
+            filters: {
+                selectedSprintId, burndownMode, dateFrom, dateTo,
+                selectedBoardId, cycleDateFrom, cycleDateTo
+            },
+            data: {
+                allSprints, taskStatusData, burndownData, workloadData,
+                velocityData, cumulativeFlowData, cycleTimeData
+            }
+        });
     }
 
-    async function loadTaskStatus() {
+    function restore(): boolean {
+        const snapshot = getStatisticsSnapshot(projectId);
+
+        //Hibátlan lekérés nélkül nincs mit visszaállítani: az üres grafikonok "Nincs adat"-ot
+        //mondanának, holott csak a lekérés nem sikerült
+        if (snapshot === null || snapshot.fetchedAt === null) return false;
+
+        ({ selectedSprintId, burndownMode, dateFrom, dateTo,
+           selectedBoardId, cycleDateFrom, cycleDateTo } = snapshot.filters);
+        ({ allSprints, taskStatusData, burndownData, workloadData,
+           velocityData, cumulativeFlowData, cycleTimeData } = snapshot.data);
+        fetchedAt = snapshot.fetchedAt;
+        lastRefreshAt = snapshot.lastRefreshAt;
+        return true;
+    }
+
+    onMount(() => {
+        clock = setInterval(() => now = Date.now(), 1000);
+
+        //Első megnyitáskor tölt, amugy a tárolóból
+        if (!restore()) refresh();
+    });
+
+    onDestroy(() => {
+        clearInterval(clock);
+        persist();
+    });
+
+    async function refresh() {
+        if (isRefreshing) return;
+
+        const startedAt = Date.now();
+        isRefreshing = true;
+        lastRefreshAt = startedAt;
+
+        try {
+            const results = await Promise.all([
+                loadSprints(),
+                loadTaskStatus(),
+                loadBurndown(),
+                loadWorkload(),
+                loadVelocity(),
+                loadCumulativeFlow(),
+                loadCycleTime()
+            ]);
+
+            if (results.every(ok => ok)) fetchedAt = startedAt;
+        } finally {
+            isRefreshing = false;
+            persist();
+        }
+    }
+
+    //Completed sprintek is kellenek a szűrőhöz, (scope = null-ként kérjük)
+    async function loadSprints(): Promise<boolean> {
+        try {
+            allSprints = await getSprintsAsync(projectId);
+            return true;
+        } catch (e: any) {
+            notify.error(e.response?.data ?? e.message ?? 'Hiba a sprintek lekérésekor!');
+            return false;
+        }
+    }
+
+    async function loadTaskStatus(): Promise<boolean> {
         loadingStatus = true;
         try {
             taskStatusData = await getTaskStatusDistributionAsync(
                 projectId,
                 selectedSprintId || undefined
             );
+            return true;
         } catch (e: any) {
             notify.error(e.response?.data ?? e.message ?? 'Hiba a task státusz adatok lekérésekor!');
+            return false;
         } finally {
             loadingStatus = false;
         }
     }
 
-    async function loadBurndown() {
-        if (!selectedSprintId) return;
+    async function loadBurndown(): Promise<boolean> {
+        if (!selectedSprintId) return true;
         loadingBurndown = true;
         try {
             burndownData = await getBurndownAsync(projectId, selectedSprintId);
+            return true;
         } catch (e: any) {
             notify.error(e.response?.data ?? e.message ?? 'Hiba a burndown lekérésekor!');
+            return false;
         } finally {
             loadingBurndown = false;
         }
     }
 
-    async function loadWorkload() {
+    async function loadWorkload(): Promise<boolean> {
         loadingWorkload = true;
         try {
             workloadData = await getWorkloadAsync(
                 projectId,
                 selectedSprintId || undefined
             );
+            return true;
         } catch (e: any) {
             notify.error(e.response?.data ?? e.message ?? 'Hiba a workload lekérésekor!');
+            return false;
         } finally {
             loadingWorkload = false;
         }
     }
 
-    async function loadVelocity() {
+    async function loadVelocity(): Promise<boolean> {
         loadingVelocity = true;
         try {
             velocityData = await getVelocityAsync(projectId);
+            return true;
         } catch (e: any) {
             notify.error(e.response?.data ?? e.message ?? 'Hiba a velocity lekérésekor!');
+            return false;
         } finally {
             loadingVelocity = false;
         }
     }
 
-    async function loadCycleTime() {
+    async function loadCycleTime(): Promise<boolean> {
         loadingCycleTime = true;
         try {
             cycleTimeData = await getCycleTimeAsync(projectId, cycleDateFrom, cycleDateTo);
+            return true;
         } catch (e: any) {
             notify.error(e.response?.data ?? e.message ?? 'Hiba az átfutási idő lekérésekor!');
+            return false;
         } finally {
             loadingCycleTime = false;
         }
     }
 
-    async function loadCumulativeFlow() {
+    async function loadCumulativeFlow(): Promise<boolean> {
         loadingCFD = true;
         try {
             cumulativeFlowData = await getCumulativeFlowAsync(
                 projectId, dateFrom, dateTo, selectedBoardId
             );
+            return true;
         } catch (e: any) {
             notify.error(e.response?.data ?? e.message ?? 'Hiba a CFD lekérésekor!');
+            return false;
         } finally {
             loadingCFD = false;
         }
     }
 
+    //A szűrők változása csak az érintett grafikonokat kéri újra, és nem számít a frissítés
+    //időkorlátjába: ez nem frissítés, hanem másik kérdés.
     async function handleSprintChange() {
         await Promise.all([
             loadTaskStatus(),
             loadBurndown(),
             loadWorkload()
         ]);
+        persist();
     }
 
     async function handleDateChange() {
         await loadCumulativeFlow();
+        persist();
+    }
+
+    async function handleCycleDateChange() {
+        await loadCycleTime();
+        persist();
     }
 </script>
 
@@ -184,7 +293,7 @@
         <div class="filters">
             <div class="filter-group">
                 <label for="sprintFilter">Sprint:</label>
-                <select 
+                <select
                     id="sprintFilter"
                     bind:value={selectedSprintId}
                     on:change={handleSprintChange}>
@@ -193,6 +302,32 @@
                         <option value={sprint.id}>{sprint.name}</option>
                     {/each}
                 </select>
+            </div>
+
+            <!-- Az adat kora és a kézi frissítés. A kor a tárolóból visszaállított nézetnél a
+                 legfontosabb: amit a felhasználó lát, nem feltétlenül a mostani állapot. -->
+            <div class="refresh-group">
+                {#if dataAgeText !== null && fetchedAt !== null}
+                    <span class="data-age" title={new Date(fetchedAt).toLocaleString('hu-HU')}>
+                        Adatok: {dataAgeText}
+                    </span>
+                {/if}
+                <button
+                    class="refresh-btn"
+                    on:click={refresh}
+                    disabled={!canRefresh}
+                    title={cooldownLeftSeconds > 0
+                        ? `Újra ${cooldownLeftSeconds} másodperc múlva frissíthető`
+                        : 'Minden kimutatás újratöltése a szerverről'}>
+                    <RefreshCw size={14} class={isRefreshing ? 'spinning' : ''} />
+                    {#if isRefreshing}
+                        Frissítés…
+                    {:else if cooldownLeftSeconds > 0}
+                        Frissítés ({cooldownLeftSeconds} mp)
+                    {:else}
+                        Frissítés
+                    {/if}
+                </button>
             </div>
         </div>
     </div>
@@ -283,7 +418,7 @@
                         bind:value={dateTo}
                         on:change={handleDateChange}
                     />
-                    <select bind:value={selectedBoardId} on:change={loadCumulativeFlow}>
+                    <select bind:value={selectedBoardId} on:change={handleDateChange}>
                         <option value="">Összes board</option>
                         {#each boards as board}
                             <option value={board.id}>{board.name}</option>
@@ -313,14 +448,14 @@
                         id="cycleDateFrom"
                         type="date"
                         bind:value={cycleDateFrom}
-                        on:change={loadCycleTime}
+                        on:change={handleCycleDateChange}
                     />
                     <label for="cycleDateTo">Ig:</label>
                     <input
                         id="cycleDateTo"
                         type="date"
                         bind:value={cycleDateTo}
-                        on:change={loadCycleTime}
+                        on:change={handleCycleDateChange}
                     />
                 </div>
             </div>
@@ -387,6 +522,55 @@
     .filter-group label {
         font-size: 0.85rem;
         color: var(--text-muted);
+    }
+
+    .refresh-group {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .data-age {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        white-space: nowrap;
+    }
+
+    .refresh-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.3rem 0.7rem;
+        border-radius: 6px;
+        cursor: pointer;
+        background: var(--bg-hover);
+        border: 1px solid var(--border-hover);
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+        white-space: nowrap;
+        /* A visszaszámláló számjegyei ne rángassák a gomb szélességét */
+        font-variant-numeric: tabular-nums;
+        transition: background 0.15s, color 0.15s;
+    }
+
+    .refresh-btn:hover:not(:disabled) {
+        background: var(--border-hover);
+        color: var(--text-primary);
+    }
+
+    .refresh-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    /* A forgó ikon saját példánya: a tábla nézet stílusa csak akkor él, ha az a komponens is betöltődött */
+    .refresh-btn :global(.spinning) {
+        animation: stats-spin 1s linear infinite;
+    }
+
+    @keyframes stats-spin {
+        from { transform: rotate(0deg); }
+        to   { transform: rotate(360deg); }
     }
 
     select, input[type="date"] {

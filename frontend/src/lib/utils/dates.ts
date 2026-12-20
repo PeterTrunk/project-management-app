@@ -108,3 +108,23 @@ export function fromLocalDateKey(value: string | null | undefined): Date | null 
 
     return isValid(date) ? date : null;
 }
+
+/**
+ * Egy korábban lekért adat kora, emberi nyelven: „épp most", „5 perce", „2 órája".
+ *
+ * A nézetek, amelyek nem élő eseményekből, hanem egyszeri lekérésből dolgoznak (statisztika),
+ * ezzel mondják el, mennyire friss, amit a felhasználó lát. Egy napnál régebbi adatnál a pontos
+ * időpont többet mond, mint a „27 órája". A `now` paraméter a tesztelhetőség miatt kívülről jön.
+ */
+export function formatDataAge(fetchedAt: number, now: number = Date.now()): string {
+    const minutes = Math.floor(Math.max(0, now - fetchedAt) / 60000);
+    const hours = Math.floor(minutes / 60);
+
+    if (minutes < 1) return 'épp most';
+    if (minutes < 60) return `${minutes} perce`;
+    if (hours < 24) return `${hours} órája`;
+
+    return new Date(fetchedAt).toLocaleString('hu-HU', {
+        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+    });
+}

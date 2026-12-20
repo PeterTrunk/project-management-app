@@ -4,7 +4,8 @@ import {
     fromDateTimeLocalValue,
     toUtcIsoString,
     toLocalDateKey,
-    fromLocalDateKey
+    fromLocalDateKey,
+    formatDataAge
 } from './dates';
 
 /**
@@ -190,5 +191,37 @@ describe('fromLocalDateKey', () => {
         expect(fromLocalDateKey('15/10/2026')).toBeNull();
         expect(fromLocalDateKey('')).toBeNull();
         expect(fromLocalDateKey(null)).toBeNull();
+    });
+});
+
+describe('formatDataAge', () => {
+    const now = new Date(2026, 11, 20, 14, 30).getTime();
+    const minutesAgo = (m: number) => now - m * 60000;
+
+    it('egy percen belül épp most', () => {
+        expect(formatDataAge(now, now)).toBe('épp most');
+        expect(formatDataAge(minutesAgo(0.9), now)).toBe('épp most');
+    });
+
+    it('egy órán belül percben', () => {
+        expect(formatDataAge(minutesAgo(5), now)).toBe('5 perce');
+        expect(formatDataAge(minutesAgo(59), now)).toBe('59 perce');
+    });
+
+    it('egy napon belül órában, lefelé kerekítve', () => {
+        expect(formatDataAge(minutesAgo(60), now)).toBe('1 órája');
+        expect(formatDataAge(minutesAgo(23 * 60 + 59), now)).toBe('23 órája');
+    });
+
+    it('egy napnál régebbi adatnál a pontos időpontot adja', () => {
+        const result = formatDataAge(minutesAgo(24 * 60), now);
+
+        expect(result).not.toContain('órája');
+        expect(result).toContain('2026');
+    });
+
+    //Az óra visszaállítása (vagy a gépek közti eltérés) se adjon negatív kort
+    it('jövőbeli időpontra is épp most', () => {
+        expect(formatDataAge(now + 120000, now)).toBe('épp most');
     });
 });

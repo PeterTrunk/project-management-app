@@ -42,6 +42,7 @@
     import TeamResources from '../lib/components/TeamResources.svelte';
     import GitView from '../lib/components/GitView.svelte';
     import StatisticsView from '../lib/components/StatisticsView.svelte';
+    import { clearStatistics } from '../lib/stores/statisticsStore';
 
     import { registerSignalREvents, unregisterSignalREvents } from '../lib/services/signalRClientService';
 
@@ -231,6 +232,7 @@
         signalRConnected = false;
         connectionLost = false;
         cancelTokenRefresh();
+        clearStatistics(); //A statisztika pillanatképe a nézetváltásokat éli túl, a felhasználóváltást nem
         logout();
         await logoutAsync();
         push('/');
